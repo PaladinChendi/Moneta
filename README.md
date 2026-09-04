@@ -5,7 +5,7 @@
 | 路径 | 是否经过 LLM | 入口 |
 |---|---|---|
 | 数据摄取：下载 / 上传 / 预处理 | 否，确定性批处理 | `fins` CLI |
-| 财报分析：文档导航、检索、财务报表、XBRL | 是，模型按需多轮调用 | `FinsToolkit` / MCP server |
+| 财报分析：文档导航、检索、财务报表、XBRL | 是，模型按需多轮调用 | `fins-tool` CLI / `FinsToolkit` / MCP server |
 
 这条边界是设计的一部分：下载是批处理，不该由模型逐步决策；分析需要语义判断，才交给模型。
 把两者混在一起（例如让模型用只读工具去拼下载逻辑）会同时损失确定性和可追溯性。
@@ -27,6 +27,13 @@ export SEC_USER_AGENT="Your Name your@email.com"
 export FMP_API_KEY="..."    # 可选，用于跨市场 ticker alias 推断
 ```
 
+工作区路径由 `FINSKIT_WORKSPACE` 决定，`fins` / `fins-tool` / `fins-mcp` 三个入口都默认读它，
+未设置时回落到当前目录下的 `./workspace`；显式传 `--base` 优先级最高。
+
+```bash
+export FINSKIT_WORKSPACE="$HOME/fins-workspace"
+```
+
 ## 快速开始
 
 ```bash
@@ -34,12 +41,14 @@ export FMP_API_KEY="..."    # 可选，用于跨市场 ticker alias 推断
 fins download --ticker AAPL --base ./workspace
 fins process  --ticker AAPL --base ./workspace
 
-# 2a. 作为 MCP server 供 Claude Code / Desktop 等客户端使用
-claude mcp add fins -- fins-mcp --base "$(pwd)/workspace"
+# 2. 分析（模型多轮调用；下面三条通道是同一套工具）
+fins-tool --list                                          # 全部工具的 JSON Schema
+fins-tool list_documents --json '{"ticker": "AAPL"}'      # 2a. 命令行
+claude mcp add fins -- fins-mcp --base "$(pwd)/workspace" # 2b. MCP server
 ```
 
 ```python
-# 2b. 或者在任意 agent 框架里直接用 Python API
+# 2c. 或者在任意 agent 框架里直接用 Python API
 from pathlib import Path
 from finskit.toolkit import FinsToolkit
 
@@ -75,7 +84,11 @@ workspace/
 
 工具返回统一信封：成功为 `{"ok": true, "value": ..., "truncation": ...}`，失败为
 `{"ok": false, "error": "<code>", "message": ..., "hint": ...}`。参数校验、路径白名单、
-结果截断与续读全部由 `finskit.tooling.ToolRegistry` 统一处理，MCP 与 Python API 行为一致。
+结果截断与续读全部由 `finskit.tooling.ToolRegistry` 统一处理，`fins-tool`、MCP 与 Python API 行为一致。
+
+`fins-tool` 与 `fins` 刻意分成两个可执行文件，分界是"谁在决策"：`fins --help` 里看不到只读工具，
+`fins-tool --help` 里也看不到摄取命令，两类语义不会互相渗透。`fins-tool` 的退出码只表示调用
+是否完成——工具本身的失败（含超时、找不到文档）通过 stdout 上的错误信封表达，进程仍退出 0。
 
 限制项可用环境变量覆盖，例如 `FINSKIT_SEARCH_DOCUMENT_MAX_ITEMS=30`。
 
@@ -96,14 +109,18 @@ fins upload_material --ticker AAPL --forms MATERIAL_OTHER --material-name deck -
 
 ## 作为 Claude Code skill 使用
 
-`skill/SKILL.md` 承载模型侧的调用纪律（两阶段工作流、工具优先级、证据与引用格式）。
+仓库根目录本身就是一个 skill 目录：`SKILL.md` 承载模型侧的调用纪律（两阶段工作流、工具
+优先级、证据与引用格式），工具则由 `fins-tool` 提供，不需要额外配置 MCP。
 
 ```bash
-mkdir -p ~/.claude/skills/fins && cp skill/SKILL.md ~/.claude/skills/fins/
-claude mcp add fins -- fins-mcp --base /path/to/workspace
+git clone <repo> ~/.claude/skills/fins       # 或把已有仓库软链过去
+python3 -m pip install -e ~/.claude/skills/fins
+export FINSKIT_WORKSPACE="$HOME/fins-workspace"
+export SEC_USER_AGENT="Your Name your@email.com"
 ```
 
-`skill/.mcp.json` 是项目级接入示例。
+重启 Claude Code 后 skill 即可用。`examples/mcp.json` 是给 MCP 客户端的接入示例，
+与 skill 路径互不依赖：SKILL.md 只写 `fins-tool` 一条路径，避免给模型两条等价通道。
 
 ## 包结构
 
@@ -111,7 +128,9 @@ claude mcp add fins -- fins-mcp --base /path/to/workspace
 finskit/
 ├── cli.py            数据摄取命令行（直接调 runtime，无宿主依赖）
 ├── toolkit.py        只读工具装配入口，对外通用 Python API
+├── tool_cli.py       只读工具命令行（fins-tool，只做转换，不定义工具）
 ├── mcp_server.py     MCP 协议适配（只做转换，不定义工具）
+├── tool_exec.py      两个适配入口共用的执行语义（最小接口、超时信封）
 ├── gate.py           CN/HK PDF 下载的跨进程并发闸门（文件锁实现）
 ├── limits.py         工具返回上限配置
 ├── exec_context.py   单次工具调用的执行上下文

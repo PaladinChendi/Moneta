@@ -21,7 +21,13 @@ workspace_root/
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
+
+from finskit.contracts.env_keys import FINSKIT_WORKSPACE_ENV
+
+DEFAULT_WORKSPACE_DIR = "./workspace"
+"""未显式指定且环境变量未设置时使用的工作区根目录（相对当前工作目录）。"""
 
 INTERNAL_ROOT_DIRNAME = ".finskit"
 INTERNAL_ROOT_RELATIVE_DIR = Path(INTERNAL_ROOT_DIRNAME)
@@ -94,7 +100,30 @@ def build_download_gate_dir(workspace_root: Path) -> Path:
     return workspace_root / DOWNLOAD_GATE_RELATIVE_DIR
 
 
+def resolve_default_workspace() -> str:
+    """解析未显式传 `--base` 时使用的工作区根目录。
+
+    三个入口（`fins` / `fins-tool` / `fins-mcp`）共用同一套解析规则，优先级为：
+    显式 `--base` > `FINSKIT_WORKSPACE` 环境变量 > `./workspace`。
+
+    作为 skill 使用时当前工作目录并不固定，因此环境变量是让三个入口指向同一个
+    工作区的唯一可靠手段。
+
+    Args:
+        无。
+
+    Returns:
+        工作区根目录字符串；未设置环境变量时返回 `./workspace`。
+
+    Raises:
+        无。
+    """
+
+    return os.environ.get(FINSKIT_WORKSPACE_ENV, "").strip() or DEFAULT_WORKSPACE_DIR
+
+
 __all__ = [
+    "DEFAULT_WORKSPACE_DIR",
     "DOWNLOAD_GATE_RELATIVE_DIR",
     "INTERNAL_ROOT_DIRNAME",
     "INTERNAL_ROOT_RELATIVE_DIR",
@@ -104,4 +133,5 @@ __all__ = [
     "build_internal_root_path",
     "build_sec_cache_dir",
     "build_sec_throttle_dir",
+    "resolve_default_workspace",
 ]

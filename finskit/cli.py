@@ -58,10 +58,10 @@ from finskit.fins.cli_support import (
 from finskit.fins.service_runtime import DefaultFinsRuntime
 from finskit.gate import FileLockCnDownloadPdfGate
 from finskit.runtime.log import Log, set_level_from_flags
+from finskit.runtime.workspace_paths import DEFAULT_WORKSPACE_DIR, resolve_default_workspace
 
 MODULE = "FINSKIT.CLI"
 
-_DEFAULT_WORKSPACE = "./workspace"
 _STREAMING_COMMANDS = frozenset(
     {
         FinsCommandName.DOWNLOAD,
@@ -134,7 +134,11 @@ def _add_common_args(parser: argparse.ArgumentParser) -> None:
         无。
     """
 
-    parser.add_argument("--base", default=_DEFAULT_WORKSPACE, help=f"工作区根目录，默认 {_DEFAULT_WORKSPACE}")
+    parser.add_argument(
+        "--base",
+        default=resolve_default_workspace(),
+        help=f"工作区根目录；默认取环境变量 FINSKIT_WORKSPACE，未设置时为 {DEFAULT_WORKSPACE_DIR}",
+    )
     parser.add_argument("--verbose", action="store_true", help="输出详细日志")
     parser.add_argument("--debug", action="store_true", help="输出调试日志")
     parser.add_argument("--info", action="store_true", help="输出信息级日志")

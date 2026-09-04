@@ -4,6 +4,9 @@
 避免同一字符串在多处重复硬编码。
 """
 
+FINSKIT_WORKSPACE_ENV = "FINSKIT_WORKSPACE"
+"""工作区根目录环境变量名；三个入口在未显式传 --base 时都取它。"""
+
 SEC_USER_AGENT_ENV = "SEC_USER_AGENT"
 """SEC 下载请求使用的 User-Agent 环境变量名。"""
 

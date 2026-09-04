@@ -49,13 +49,16 @@ dev = [
 ]
 
 [project.scripts]
+# 三个入口按"谁在决策"分开：fins 是确定性摄取，fins-tool / fins-mcp 是模型多轮调用的
+# 只读工具（同一套工具的两条通道，共用 finskit.toolkit 装配）。
 fins = "finskit.cli:main"
+fins-tool = "finskit.tool_cli:main"
 fins-mcp = "finskit.mcp_server:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["finskit*"]
-exclude = ["tests*", "skill*"]
+exclude = ["tests*", "examples*"]
 
 [tool.pytest.ini_options]
 minversion = "7.4"

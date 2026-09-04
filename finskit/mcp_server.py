@@ -22,42 +22,23 @@ import asyncio
 import json
 import sys
 from pathlib import Path
-from typing import Any, Protocol, Sequence
+from typing import Any, Sequence
 
 from finskit.runtime.log import Log, route_all_logs_to_stderr, set_level_from_flags
+from finskit.runtime.workspace_paths import DEFAULT_WORKSPACE_DIR, resolve_default_workspace
+from finskit.tool_exec import (
+    ToolExecutorProtocol as ToolExecutorProtocol,
+    build_timeout_envelope as _build_timeout_envelope,
+    execute_with_timeout as _execute_with_timeout,
+)
 from finskit.toolkit import DEFAULT_TOOL_TIMEOUT_SECONDS, FinsToolkit
 
 MODULE = "FINSKIT.MCP"
 
 _SERVER_NAME = "finskit-fins"
-_DEFAULT_WORKSPACE = "./workspace"
 _MISSING_MCP_HINT = (
     "缺少 MCP 依赖。请先安装：pip install 'fins-skill[mcp]'（或 pip install mcp）。"
 )
-
-
-class ToolExecutorProtocol(Protocol):
-    """本模块执行工具时依赖的最小接口。
-
-    只要求"给工具名与参数、拿回统一信封"，因此 `FinsToolkit` 与测试替身都能满足，
-    协议适配层不必依赖具体装配实现。
-    """
-
-    def execute(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        """执行一次工具调用。
-
-        Args:
-            name: 工具名。
-            arguments: 工具参数。
-
-        Returns:
-            统一信封字典。
-
-        Raises:
-            无。
-        """
-
-        ...
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -77,7 +58,11 @@ def build_parser() -> argparse.ArgumentParser:
         prog="fins-mcp",
         description="通过 MCP 暴露财报只读工具（数据摄取请使用 fins CLI）",
     )
-    parser.add_argument("--base", default=_DEFAULT_WORKSPACE, help=f"工作区根目录，默认 {_DEFAULT_WORKSPACE}")
+    parser.add_argument(
+        "--base",
+        default=resolve_default_workspace(),
+        help=f"工作区根目录；默认取环境变量 FINSKIT_WORKSPACE，未设置时为 {DEFAULT_WORKSPACE_DIR}",
+    )
     parser.add_argument(
         "--tool-timeout",
         dest="tool_timeout",
@@ -89,64 +74,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--debug", action="store_true", help="输出调试日志")
     parser.add_argument("--quiet", action="store_true", help="只输出错误日志")
     return parser
-
-
-def _build_timeout_envelope(name: str, timeout_seconds: float) -> dict[str, Any]:
-    """构建工具执行超时的统一错误信封。
-
-    与 `ToolRegistry.execute` 的失败信封保持同一形状，避免客户端需要区分两种错误来源。
-
-    Args:
-        name: 工具名。
-        timeout_seconds: 超时秒数。
-
-    Returns:
-        统一错误信封字典。
-
-    Raises:
-        无。
-    """
-
-    return {
-        "ok": False,
-        "error": "tool_execution_timeout",
-        "message": f"工具 {name} 执行超过 {timeout_seconds} 秒预算，已中止本次调用",
-        "hint": "缩小查询范围（例如指定 document_id 或更具体的检索词）后重试",
-    }
-
-
-async def _execute_with_timeout(
-    toolkit: ToolExecutorProtocol,
-    name: str,
-    arguments: dict[str, Any],
-    timeout_seconds: float,
-) -> dict[str, Any]:
-    """在超时预算内执行一次工具调用。
-
-    工具执行本身是同步阻塞的（文档解析、XBRL 查询等），这里放进线程池执行，避免
-    阻塞 MCP 事件循环。
-
-    Args:
-        toolkit: 满足最小执行接口的工具集合。
-        name: 工具名。
-        arguments: 工具参数。
-        timeout_seconds: 超时秒数。
-
-    Returns:
-        统一信封字典；超时时返回超时错误信封。
-
-    Raises:
-        无。
-    """
-
-    try:
-        return await asyncio.wait_for(
-            asyncio.to_thread(toolkit.execute, name, arguments),
-            timeout=timeout_seconds,
-        )
-    except asyncio.TimeoutError:
-        Log.warn(f"工具执行超时: name={name}, timeout={timeout_seconds}s", module=MODULE)
-        return _build_timeout_envelope(name, timeout_seconds)
 
 
 async def serve(toolkit: FinsToolkit, *, tool_timeout_seconds: float) -> None:

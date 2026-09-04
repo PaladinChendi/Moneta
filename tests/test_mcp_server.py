@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 
 from finskit.mcp_server import _build_timeout_envelope, _execute_with_timeout, build_parser
+from finskit.runtime.workspace_paths import DEFAULT_WORKSPACE_DIR
 from finskit.toolkit import DEFAULT_TOOL_TIMEOUT_SECONDS, FinsToolkit
 
 
@@ -66,8 +67,13 @@ class _StubToolkit:
 
 
 @pytest.mark.unit
-def test_parser_defaults() -> None:
+def test_parser_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     """验证 MCP server 参数默认值。
+
+    工作区默认值会读 `FINSKIT_WORKSPACE`，因此断言前先清掉该变量，避免受宿主环境影响。
+
+    Args:
+        monkeypatch: pytest 提供的替换工具。
 
     Returns:
         无。
@@ -76,9 +82,13 @@ def test_parser_defaults() -> None:
         AssertionError: 断言失败时抛出。
     """
 
+    monkeypatch.delenv("FINSKIT_WORKSPACE", raising=False)
     args = build_parser().parse_args([])
-    assert args.base == "./workspace"
+    assert args.base == DEFAULT_WORKSPACE_DIR
     assert args.tool_timeout == DEFAULT_TOOL_TIMEOUT_SECONDS
+
+    monkeypatch.setenv("FINSKIT_WORKSPACE", "/tmp/fins-ws")
+    assert build_parser().parse_args([]).base == "/tmp/fins-ws"
 
 
 @pytest.mark.unit

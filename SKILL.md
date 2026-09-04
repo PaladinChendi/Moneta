@@ -10,16 +10,41 @@ description: 分析一家公司的财报。用于回答涉及财报数据的问�
 - **阶段一 · 数据就绪**：确定性批处理，用 Bash 跑 `fins` 命令完成，不由你逐步决策。
 - **阶段二 · 分析**：用财报只读工具多轮探索已就绪的数据，由你按需决策。
 
+## 命令入口
+
+两个命令，分界就是"谁在决策"，不要混用：
+
+| 命令 | 用途 | 决策者 |
+|---|---|---|
+| `fins` | 下载 / 上传 / 预处理 | 不经你决策的确定性批处理 |
+| `fins-tool` | 财报只读工具 | 你，按每次返回决定下一步 |
+
+工作区由环境变量 `FINSKIT_WORKSPACE` 指定，两个命令都默认读它；未设置时为当前目录下的
+`./workspace`。下文命令因此省略 `--base`，只有需要指向别的工作区时才显式加 `--base <WORKSPACE>`。
+
+只读工具的统一调用形式（参数是一个 JSON 对象）：
+
+```bash
+fins-tool <工具名> --json '{"参数名": "值"}'
+```
+
+工具结果是一行统一信封 JSON，打印到 stdout。**退出码为 0 只代表这次调用完成，不代表工具成功**：
+成功与否一律看信封里有没有 `error` 字段。非零退出码只出现在命令行用法错误或工具集装配失败。
+
 ## 阶段一 · 数据就绪
 
-先用 `list_documents` 确认工作区里有没有该公司的数据。
+先确认工作区里有没有该公司的数据：
+
+```bash
+fins-tool list_documents --json '{"ticker": "<TICKER>"}'
+```
 
 - 正常返回文档列表 → 直接进入阶段二。
 - 返回 `error="not_found"` → 该公司尚未导入，按下面两步准备数据，然后重试 `list_documents`：
 
 ```bash
-fins download --ticker <TICKER> --base <WORKSPACE>
-fins process  --ticker <TICKER> --base <WORKSPACE>
+fins download --ticker <TICKER>
+fins process  --ticker <TICKER>
 ```
 
 要点：
@@ -39,6 +64,13 @@ fins process  --ticker <TICKER> --base <WORKSPACE>
 - 路径 B（按关键词定位）：`list_documents` → `search_document` → `read_section`
 - 路径 C（取表格）：`list_documents` → `list_tables` / `get_document_sections` / `search_document` → `get_table`
 - 路径 D（补上下文）：任意工具返回 `page_range` 时，用 `get_page_content` 查看同页其他内容
+
+每一步都是一次 `fins-tool` 调用，把上一步返回里的 `document_id` / `ref` 原样带进下一步：
+
+```bash
+fins-tool search_document --json '{"document_id": "<DOC>", "query": "revenue by segment"}'
+fins-tool read_section    --json '{"document_id": "<DOC>", "ref": "<REF>"}'
+```
 
 ### 决策规则
 
@@ -97,7 +129,7 @@ fins process  --ticker <TICKER> --base <WORKSPACE>
 
 ## 工具清单
 
-只读工具（通过 MCP 提供，服务名 `fins`）：
+只读工具，全部通过 `fins-tool <工具名> --json '{...}'` 调用：
 
 | 工具 | 用途 |
 |---|---|
@@ -111,5 +143,7 @@ fins process  --ticker <TICKER> --base <WORKSPACE>
 | `get_financial_statement` | 读取标准财务报表（income / balance_sheet / cash_flow / equity / comprehensive_income） |
 | `query_xbrl_facts` | 按 concept 与期间查询 XBRL 事实，适合跨期比较 |
 | `fetch_more` | 续读上一条被截断的结果 |
+
+`fins-tool --list` 打印全部工具的完整 JSON Schema（参数名、类型、必填项）。参数拿不准时查它，不要猜。
 
 数据摄取命令（Bash）：`fins download` / `fins process` / `fins upload_filing` / `fins upload_material`。
