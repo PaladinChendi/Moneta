@@ -84,7 +84,9 @@ def test_parser_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.delenv("FINSKIT_WORKSPACE", raising=False)
     args = build_parser().parse_args([])
-    assert args.base == DEFAULT_WORKSPACE_DIR
+    # 默认值是展开后的绝对路径，与当前工作目录无关
+    assert args.base == str(Path(DEFAULT_WORKSPACE_DIR).expanduser())
+    assert not args.base.startswith(".")
     assert args.tool_timeout == DEFAULT_TOOL_TIMEOUT_SECONDS
 
     monkeypatch.setenv("FINSKIT_WORKSPACE", "/tmp/fins-ws")

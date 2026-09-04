@@ -26,8 +26,13 @@ from pathlib import Path
 
 from finskit.contracts.env_keys import FINSKIT_WORKSPACE_ENV
 
-DEFAULT_WORKSPACE_DIR = "./workspace"
-"""未显式指定且环境变量未设置时使用的工作区根目录（相对当前工作目录）。"""
+DEFAULT_WORKSPACE_DIR = "~/fins-workspace"
+"""未显式指定且环境变量未设置时使用的工作区根目录。
+
+刻意选用家目录下的固定位置而不是 ``./workspace``：作为 skill 被任意 agent 调用时，
+当前工作目录随宿主而变，cwd 相对路径会让同一台机器上的不同会话指向不同的空工作区，
+于是已经下载、预处理好的财报被静默重复下载一遍——而且不报错，只是"查无此公司"。
+"""
 
 INTERNAL_ROOT_DIRNAME = ".finskit"
 INTERNAL_ROOT_RELATIVE_DIR = Path(INTERNAL_ROOT_DIRNAME)
@@ -104,22 +109,24 @@ def resolve_default_workspace() -> str:
     """解析未显式传 `--base` 时使用的工作区根目录。
 
     三个入口（`fins` / `fins-tool` / `fins-mcp`）共用同一套解析规则，优先级为：
-    显式 `--base` > `FINSKIT_WORKSPACE` 环境变量 > `./workspace`。
+    显式 `--base` > `FINSKIT_WORKSPACE` 环境变量 > `~/fins-workspace`。
 
-    作为 skill 使用时当前工作目录并不固定，因此环境变量是让三个入口指向同一个
-    工作区的唯一可靠手段。
+    默认值与当前工作目录无关，因此不配置任何环境变量也能让同一台机器上的所有会话、
+    所有 agent 落到同一个工作区，已下载与已预处理的结果天然复用。``~`` 在这里就展开，
+    调用方拿到的始终是可直接使用的绝对路径。
 
     Args:
         无。
 
     Returns:
-        工作区根目录字符串；未设置环境变量时返回 `./workspace`。
+        展开后的工作区根目录字符串。
 
     Raises:
         无。
     """
 
-    return os.environ.get(FINSKIT_WORKSPACE_ENV, "").strip() or DEFAULT_WORKSPACE_DIR
+    raw = os.environ.get(FINSKIT_WORKSPACE_ENV, "").strip() or DEFAULT_WORKSPACE_DIR
+    return str(Path(raw).expanduser())
 
 
 __all__ = [

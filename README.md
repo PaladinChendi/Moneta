@@ -27,19 +27,20 @@ export SEC_USER_AGENT="Your Name your@email.com"
 export FMP_API_KEY="..."    # 可选，用于跨市场 ticker alias 推断
 ```
 
-工作区路径由 `FINSKIT_WORKSPACE` 决定，`fins` / `fins-tool` / `fins-mcp` 三个入口都默认读它，
-未设置时回落到当前目录下的 `./workspace`；显式传 `--base` 优先级最高。
+工作区默认是 `~/fins-workspace`，`fins` / `fins-tool` / `fins-mcp` 三个入口一致。默认值不依赖当前
+工作目录，因此同一台机器上的所有会话、所有 agent 天然落在同一个工作区，已下载与已预处理的结果
+直接复用，无需任何配置。优先级：`--base` > `FINSKIT_WORKSPACE` > `~/fins-workspace`。
 
 ```bash
-export FINSKIT_WORKSPACE="$HOME/fins-workspace"
+export FINSKIT_WORKSPACE="/data/fins"   # 仅在需要换工作区时设置
 ```
 
 ## 快速开始
 
 ```bash
-# 1. 准备数据（确定性，不经 LLM）
-fins download --ticker AAPL --base ./workspace
-fins process  --ticker AAPL --base ./workspace
+# 1. 准备数据（确定性，不经 LLM）；不传 --base 即用 ~/fins-workspace
+fins download --ticker AAPL
+fins process  --ticker AAPL
 
 # 2. 分析（模型多轮调用；下面三条通道是同一套工具）
 fins-tool --list                                          # 全部工具的 JSON Schema
@@ -115,8 +116,7 @@ fins upload_material --ticker AAPL --forms MATERIAL_OTHER --material-name deck -
 ```bash
 git clone <repo> ~/.claude/skills/fins       # 或把已有仓库软链过去
 python3 -m pip install -e ~/.claude/skills/fins
-export FINSKIT_WORKSPACE="$HOME/fins-workspace"
-export SEC_USER_AGENT="Your Name your@email.com"
+export SEC_USER_AGENT="Your Name your@email.com"   # 仅美股下载需要
 ```
 
 重启 Claude Code 后 skill 即可用。`examples/mcp.json` 是给 MCP 客户端的接入示例，
