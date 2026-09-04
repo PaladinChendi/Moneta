@@ -26,13 +26,15 @@ class TestSourceType:
         """验证枚举值完整。"""
 
         assert SourceType.SEC_EDGAR.value == "SEC_EDGAR"
+        assert SourceType.CNINFO.value == "CNINFO"
+        assert SourceType.HKEXNEWS.value == "HKEXNEWS"
         assert SourceType.UPLOADED.value == "UPLOADED"
         assert SourceType.SUPPLEMENTARY.value == "SUPPLEMENTARY"
 
     def test_all_members(self) -> None:
         """验证枚举成员数量。"""
 
-        assert len(SourceType) == 3
+        assert len(SourceType) == 5
 
 
 # ============================================================================

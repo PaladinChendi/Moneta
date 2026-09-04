@@ -186,6 +186,47 @@ def build_section_content(
     return result
 
 
+def uniquify_table_columns(columns: list[str]) -> tuple[list[str], Optional[str]]:
+    """把重复列名修成可直接作为 records 键的唯一列名。
+
+    重复有两种来源，必须区别对待：
+
+    - **整行表头来自一个跨列合并单元格**：每一列都拿到同一个标签（例如全部是"分地区"）。
+      这不是列名而是一条分组标签，此时改用位置列名 ``col_1..col_n``——用"分地区_2"
+      这种伪列名会让调用方以为第二列真叫这个名字，比承认列名未知更糟。分组标签作为
+      caption 兜底返回，语义不至于丢失。
+    - **只有部分列名重复**：按出现次序加后缀去重，保留原有列名语义。
+
+    Args:
+        columns: 原始列名列表。
+
+    Returns:
+        ``(唯一化后的列名, 合并表头的分组标签或 None)``。
+
+    Raises:
+        无。
+    """
+
+    if not columns:
+        return [], None
+
+    stripped = [column.strip() for column in columns]
+    if len(columns) > 1 and len(set(stripped)) == 1:
+        band_label = stripped[0] or None
+        return [f"col_{index}" for index in range(1, len(columns) + 1)], band_label
+
+    seen: dict[str, int] = {}
+    result: list[str] = []
+    for column in columns:
+        key = column.lower()
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] == 1:
+            result.append(column)
+            continue
+        result.append(f"{column}_{seen[key]}")
+    return result, None
+
+
 def build_table_content(
     *,
     table_ref: str,

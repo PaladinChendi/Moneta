@@ -106,10 +106,28 @@ def _any_query_has_chinese(queries: list[str]) -> bool:
     return any(_CN_CHAR_RE.search(q) for q in queries)
 
 
-# 中文查询在未命中时给出的操作引导提示（通用，不假设文档语言）
+# meta.source_provider（仅 CN/HK 下载写入）到引用来源类型的映射。
+# 没有该字段的 filing 才回落到"download 即 SEC"的旧判断。
+_SOURCE_PROVIDER_TO_SOURCE_TYPE: dict[str, SourceType] = {
+    "cninfo": SourceType.CNINFO,
+    "hkexnews": SourceType.HKEXNEWS,
+}
+
+# 以中文披露的来源；这些文档不应被建议"改用英文关键词"。
+_CHINESE_SOURCE_PROVIDERS: frozenset[str] = frozenset({"cninfo", "hkexnews"})
+
+# 中文查询未命中、且文档以英文披露时的操作引导提示
 _CHINESE_QUERY_NO_RESULTS_HINT = (
     "目标：把查询改成文档更可能命中的写法。允许动作：把中文词换成英文关键词再搜。"
     "不允许：继续用中文词反复重试。下一步：例如把“年度经常性收入”改成“annual recurring revenue”后再搜。"
+)
+
+# 中文查询未命中、且文档本身就是中文时的操作引导提示。
+# 对中文年报建议改用英文是错误引导，只会继续空转，这里改为收窄查询或改走章节导航。
+_CHINESE_DOC_QUERY_NO_RESULTS_HINT = (
+    "目标：换一种在中文财报里更可能命中的定位方式。允许动作：把长查询拆成 2-4 字的短关键词"
+    "（如“分产品”“营业收入构成”）重搜一次，或改用 get_document_sections 按章节标题定位。"
+    "不允许：把中文词改成英文再搜，本文档以中文披露。下一步：先用短词重搜，仍无命中就走章节导航。"
 )
 _MISSING_TICKER_HINT = (
     "目标：先确认这家公司是否已被当前财报工具收录。允许动作：切到公司或网页来源确认公司标识。"
@@ -606,9 +624,11 @@ class FinsToolService:
 
         match_quality = _build_match_quality(matches)
         hint = _build_search_hint(matches, match_quality["primary_source"])
-        # 中文查询无结果时补充操作引导提示
+        # 中文查询无结果时补充操作引导提示（提示内容取决于文档本身的语言）
         if not hint and not matches and _any_query_has_chinese(original_queries):
-            hint = _CHINESE_QUERY_NO_RESULTS_HINT
+            hint = self._build_chinese_query_no_results_hint(
+                normalized_ticker, normalized_document_id
+            )
         next_section_to_read, next_section_by_query = build_search_next_section_fields(matches=matches)
 
         result: SearchDocumentResult = {
@@ -737,9 +757,11 @@ class FinsToolService:
 
         match_quality = _build_match_quality(matches)
         hint = _build_search_hint(matches, match_quality["primary_source"])
-        # 中文查询无结果时补充操作引导提示
+        # 中文查询无结果时补充操作引导提示（提示内容取决于文档本身的语言）
         if not hint and not matches and _any_query_has_chinese(original_queries):
-            hint = _CHINESE_QUERY_NO_RESULTS_HINT
+            hint = self._build_chinese_query_no_results_hint(
+                normalized_ticker, normalized_document_id
+            )
         _next_section_to_read, next_section_by_query = build_search_next_section_fields(
             matches=matches,
             queries=resolved_queries,
@@ -1447,6 +1469,35 @@ class FinsToolService:
             )
         return results
 
+    def _build_chinese_query_no_results_hint(self, ticker: str, document_id: str) -> str:
+        """为"中文查询零命中"选择与文档语言相符的引导提示。
+
+        文档以中文披露时，建议改用英文关键词只会让调用方继续空转；此时应引导它收窄
+        查询词或改走章节导航。
+
+        Args:
+            ticker: 标准化股票代码。
+            document_id: 标准化文档 ID。
+
+        Returns:
+            操作引导提示文本。
+
+        Raises:
+            无。
+        """
+
+        meta = self._get_document_meta_cached(ticker, document_id)
+        language = normalize_optional_text(meta.get("source_language")) if meta else None
+        provider = normalize_optional_text(meta.get("source_provider")) if meta else None
+        is_chinese_document = bool(
+            (language or "").lower().startswith("zh") or provider in _CHINESE_SOURCE_PROVIDERS
+        )
+        return (
+            _CHINESE_DOC_QUERY_NO_RESULTS_HINT
+            if is_chinese_document
+            else _CHINESE_QUERY_NO_RESULTS_HINT
+        )
+
     def _build_citation(
         self,
         *,
@@ -1471,11 +1522,17 @@ class FinsToolService:
         """
         meta = self._get_document_meta_cached(ticker, document_id)
         source_kind = normalize_optional_text(meta.get("source_kind")) if meta else None
-        # 推断来源类型
+        # 推断来源类型。
+        # CN/HK 下载在 meta 里写了 source_provider，必须优先看它：CN/HK filing 的
+        # document_id 同样以 fil_ 开头、ingest_method 同样是 download，只按这两项判断
+        # 会把巨潮 / 披露易的报告误标成 SEC_EDGAR，进而带偏引用格式。
+        source_provider = normalize_optional_text(meta.get("source_provider")) if meta else None
         if source_kind == SourceKind.MATERIAL.value:
             source_type = SourceType.SUPPLEMENTARY.value
+        elif source_provider in _SOURCE_PROVIDER_TO_SOURCE_TYPE:
+            source_type = _SOURCE_PROVIDER_TO_SOURCE_TYPE[source_provider].value
         elif document_id.startswith("fil_"):
-            # 美股 filing: document_id = fil_{accession_number}
+            # 美股 filing: document_id = fil_{accession_number}，meta 无 source_provider
             ingest_method = meta.get("ingest_method") if meta else None
             source_type = SourceType.SEC_EDGAR.value if ingest_method == "download" else SourceType.UPLOADED.value
         else:

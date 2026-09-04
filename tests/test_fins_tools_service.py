@@ -1285,6 +1285,71 @@ def test_get_document_sections_citation_covers_sec_edgar_supplementary_and_uploa
 
 
 @pytest.mark.unit
+def test_citation_source_type_follows_source_provider_for_cn_and_hk() -> None:
+    """验证 CN/HK 下载的 filing 按 source_provider 标注来源，而不是一律 SEC_EDGAR。
+
+    CN/HK filing 的 document_id 同样以 fil_ 开头、ingest_method 同样是 download，
+    只按这两项判断会把巨潮 / 披露易的报告标成 SEC_EDGAR，进而带偏引用格式。
+    """
+
+    class ProviderRepository(FakeRepository):
+        """带 source_provider 的仓储桩。"""
+
+        def __init__(self) -> None:
+            """初始化仓储桩。"""
+
+            super().__init__()
+            self._filing_meta["fil_1"]["source_kind"] = SourceKind.FILING.value
+            self._filing_meta["fil_1"]["ingest_method"] = "download"
+            self._filing_meta["fil_1"]["source_provider"] = "cninfo"
+            self._filing_meta["fil_hk"] = dict(self._filing_meta["fil_1"])
+            self._filing_meta["fil_hk"]["document_id"] = "fil_hk"
+            self._filing_meta["fil_hk"]["source_provider"] = "hkexnews"
+
+        def get_source_handle(self, ticker: str, document_id: str, source_kind: SourceKind) -> SourceHandle:
+            """为 fil_hk 提供 filing source handle。"""
+
+            if document_id == "fil_hk" and source_kind == SourceKind.FILING:
+                return SourceHandle(ticker=ticker, document_id=document_id, source_kind=source_kind.value)
+            return super().get_source_handle(ticker, document_id, source_kind)
+
+    service = FinsToolService(repository=ProviderRepository(), processor_registry=FakeProcessorRegistry())
+
+    cn_result = service.get_document_sections(ticker="AAPL", document_id="fil_1")
+    hk_result = service.get_document_sections(ticker="AAPL", document_id="fil_hk")
+
+    assert cn_result["citation"]["source_type"] == "CNINFO"
+    assert hk_result["citation"]["source_type"] == "HKEXNEWS"
+
+
+@pytest.mark.unit
+def test_chinese_query_no_results_hint_follows_document_language() -> None:
+    """验证中文查询零命中的提示随文档语言切换。
+
+    对中文披露的年报建议"改用英文关键词"是错误引导，只会让调用方继续空转。
+    """
+
+    class LanguageRepository(FakeRepository):
+        """区分中英文来源的仓储桩。"""
+
+        def __init__(self) -> None:
+            """初始化仓储桩。"""
+
+            super().__init__()
+            self._filing_meta["fil_1"]["source_provider"] = "cninfo"
+            self._filing_meta["fil_1"]["source_language"] = "zh"
+
+    service = FinsToolService(repository=LanguageRepository(), processor_registry=FakeProcessorRegistry())
+
+    chinese_doc_hint = service._build_chinese_query_no_results_hint("AAPL", "fil_1")
+    english_doc_hint = service._build_chinese_query_no_results_hint("AAPL", "fil_2")
+
+    assert "本文档以中文披露" in chinese_doc_hint
+    assert "get_document_sections" in chinese_doc_hint
+    assert "annual recurring revenue" in english_doc_hint
+
+
+@pytest.mark.unit
 def test_processor_cache_lru_evicts_old_entry() -> None:
     """验证 Processor LRU 淘汰行为。"""
 

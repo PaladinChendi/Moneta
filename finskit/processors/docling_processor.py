@@ -30,6 +30,7 @@ from .base import (
     build_section_summary,
     build_table_content,
     build_table_summary,
+    uniquify_table_columns,
 )
 from .search_utils import enrich_hits_by_section, run_titled_section_search
 from .source import Source
@@ -352,7 +353,7 @@ class DoclingProcessor:
             if records_payload is not None:
                 return build_table_content(
                     table_ref=table.table_ref,
-                    caption=table.caption,
+                    caption=table.caption or records_payload.get("caption_fallback"),
                     data_format="records",
                     data=records_payload["data"],
                     columns=records_payload["columns"],
@@ -843,10 +844,16 @@ def _render_records_table(
     table_df = _safe_table_dataframe(table_item, document)
     if table_df is None or table_df.empty:
         return None
-    if table_df.columns.has_duplicates:
-        return None
 
     columns = [str(column) for column in table_df.columns.tolist()]
+    caption_fallback: Optional[str] = None
+    if table_df.columns.has_duplicates:
+        # 合并单元格会让整行表头被压成重复标签。此前这里直接放弃 records、退回 markdown，
+        # 调用方拿到的是一张列义不明的表；改为修复列名后照常输出结构化行。
+        columns, caption_fallback = uniquify_table_columns(columns)
+        table_df = table_df.copy()
+        table_df.columns = columns
+
     records = table_df.to_dict(orient="records")
     normalized_records: list[dict[str, Any]] = []
     for row in records:
@@ -858,6 +865,7 @@ def _render_records_table(
     return {
         "columns": columns,
         "data": normalized_records,
+        "caption_fallback": caption_fallback,
     }
 
 

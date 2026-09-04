@@ -20,8 +20,14 @@ class SourceType(str, Enum):
     SEC_EDGAR = "SEC_EDGAR"
     """SEC EDGAR 下载的美股 filing。"""
 
+    CNINFO = "CNINFO"
+    """巨潮资讯下载的 A 股定期报告。"""
+
+    HKEXNEWS = "HKEXNEWS"
+    """披露易下载的港股定期报告。"""
+
     UPLOADED = "UPLOADED"
-    """用户上传的 filing（港A股等）。"""
+    """用户上传的 filing。"""
 
     SUPPLEMENTARY = "SUPPLEMENTARY"
     """补充材料（earnings call, presentation 等）。"""
