@@ -1,0 +1,85 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fins-skill"
+version = "0.1.0"
+description = "可复用的财报分析工具包：数据摄取 CLI + LLM 只读工具集 + MCP server"
+readme = "README.md"
+requires-python = ">=3.11"
+keywords = ["financial-analysis", "sec", "edgar", "xbrl", "mcp", "llm-tools"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial :: Investment",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Natural Language :: Chinese (Simplified)",
+]
+
+# 运行依赖：由 finskit 的实际 import 闭包得出，不含任何 Web / Agent 框架依赖。
+dependencies = [
+    "httpx>=0.28.0",
+    "beautifulsoup4>=4.12.3",
+    "lxml>=5.2.2",
+    "pandas>=2.1.4,<4.0.0",
+    "tabulate>=0.9.0",
+    "edgartools>=5.30.0",
+    "docling>=2.90.0,<3.0.0",
+    "docling-core>=2.74.0,<3.0.0",
+]
+
+[project.optional-dependencies]
+# MCP server 入口（fins-mcp）所需。
+mcp = ["mcp>=1.2"]
+# 测试与静态检查工具链。
+test = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.11.0",
+    "pytest-timeout>=2.1.0",
+]
+dev = [
+    "pyright>=1.1.0",
+    "ruff>=0.0.290",
+]
+
+[project.scripts]
+fins = "finskit.cli:main"
+fins-mcp = "finskit.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["finskit*"]
+exclude = ["tests*", "skill*"]
+
+[tool.pytest.ini_options]
+minversion = "7.4"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = ["--strict-markers", "--tb=short"]
+markers = [
+    "unit: 单元测试（快速，完全 Mock）",
+    "integration: 集成测试（较慢，部分 Mock）",
+    "e2e: 端到端测试（需要真实网络，默认跳过）",
+    "asyncio: 异步测试（使用 pytest-asyncio）",
+    "slow: 慢速测试",
+]
+# edgartools 在导入阶段触发的旧模块弃用告警来自三方库内部调用链，与本包无关。
+filterwarnings = [
+    "ignore:edgar\\.files\\.html_documents module \\(including HtmlDocument\\) is deprecated and will be removed in v6\\.0.*:DeprecationWarning",
+    "ignore:edgar\\.files\\.html module is deprecated and will be removed in v6\\.0.*:DeprecationWarning",
+    "ignore:edgar\\.files\\.htmltools module \\(including ChunkedDocument\\) is deprecated and will be removed in v6\\.0.*:DeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.pyright]
+include = ["finskit", "tests"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"

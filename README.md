@@ -1,0 +1,141 @@
+# fins-skill
+
+可复用的财报分析工具包。把"读财报"这件事拆成两条互不混淆的路径，任何 agent 都能直接接入：
+
+| 路径 | 是否经过 LLM | 入口 |
+|---|---|---|
+| 数据摄取：下载 / 上传 / 预处理 | 否，确定性批处理 | `fins` CLI |
+| 财报分析：文档导航、检索、财务报表、XBRL | 是，模型按需多轮调用 | `FinsToolkit` / MCP server |
+
+这条边界是设计的一部分：下载是批处理，不该由模型逐步决策；分析需要语义判断，才交给模型。
+把两者混在一起（例如让模型用只读工具去拼下载逻辑）会同时损失确定性和可追溯性。
+
+支持市场：美股（SEC EDGAR）、A 股（巨潮资讯）、港股（披露易）。
+
+## 安装
+
+```bash
+pip install -e .            # 核心
+pip install -e '.[mcp]'     # 需要 MCP server 时
+pip install -e '.[test]'    # 跑测试
+```
+
+美股下载需要设置 SEC 要求的真实联系信息：
+
+```bash
+export SEC_USER_AGENT="Your Name your@email.com"
+export FMP_API_KEY="..."    # 可选，用于跨市场 ticker alias 推断
+```
+
+## 快速开始
+
+```bash
+# 1. 准备数据（确定性，不经 LLM）
+fins download --ticker AAPL --base ./workspace
+fins process  --ticker AAPL --base ./workspace
+
+# 2a. 作为 MCP server 供 Claude Code / Desktop 等客户端使用
+claude mcp add fins -- fins-mcp --base "$(pwd)/workspace"
+```
+
+```python
+# 2b. 或者在任意 agent 框架里直接用 Python API
+from pathlib import Path
+from finskit.toolkit import FinsToolkit
+
+toolkit = FinsToolkit(Path("./workspace"))
+tools = toolkit.get_schemas()                      # OpenAI function calling 格式，可直接投喂模型
+envelope = toolkit.execute("list_documents", {"ticker": "AAPL"})
+```
+
+## 工作区布局
+
+```text
+workspace/
+├── portfolio/{ticker}/
+│   ├── filings/      # 下载或上传的原始财报
+│   ├── materials/    # 补充材料
+│   └── processed/    # 预处理产物（工具读取的就是这里）
+└── .finskit/         # 内部状态，可安全删除后重建
+```
+
+## 只读工具
+
+| 工具 | 用途 |
+|---|---|
+| `list_documents` | 列出已导入文档，返回 `document_id` 与确定性排序的 `recommended_documents` |
+| `get_document_sections` | 章节树，返回可定位的 `ref` |
+| `read_section` | 按 `ref` 精读章节正文 |
+| `search_document` | 文档内关键词检索（BM25F 排序） |
+| `list_tables` / `get_table` | 列出与读取文档内表格 |
+| `get_page_content` | 按页码读取同页内容 |
+| `get_financial_statement` | 标准财务报表（income / balance_sheet / cash_flow / equity / comprehensive_income） |
+| `query_xbrl_facts` | 按 concept 与期间查询 XBRL 事实，适合算跨期趋势 |
+| `fetch_more` | 续读被截断的结果（框架自动挂载） |
+
+工具返回统一信封：成功为 `{"ok": true, "value": ..., "truncation": ...}`，失败为
+`{"ok": false, "error": "<code>", "message": ..., "hint": ...}`。参数校验、路径白名单、
+结果截断与续读全部由 `finskit.tooling.ToolRegistry` 统一处理，MCP 与 Python API 行为一致。
+
+限制项可用环境变量覆盖，例如 `FINSKIT_SEARCH_DOCUMENT_MAX_ITEMS=30`。
+
+## 摄取命令
+
+```bash
+fins download --ticker AAPL --forms 10K 10Q --start 2023 --end 2025
+fins download --ticker 600519 --forms FY H1 Q1        # A 股
+fins download --ticker 0700 --forms FY H1             # 港股
+fins download --ticker AAPL --rebuild                 # 仅用本地文件重建 meta/manifest
+fins process  --ticker AAPL --overwrite
+fins upload_filing --ticker 0300 --files a.pdf --fiscal-year 2025 --fiscal-period FY
+fins upload_material --ticker AAPL --forms MATERIAL_OTHER --material-name deck --files deck.pdf
+```
+
+命令幂等：已下载、已处理的文档会被跳过。`Ctrl-C` 是协作式取消——在当前阶段边界停止，
+不会撕裂已落盘的结果。
+
+## 作为 Claude Code skill 使用
+
+`skill/SKILL.md` 承载模型侧的调用纪律（两阶段工作流、工具优先级、证据与引用格式）。
+
+```bash
+mkdir -p ~/.claude/skills/fins && cp skill/SKILL.md ~/.claude/skills/fins/
+claude mcp add fins -- fins-mcp --base /path/to/workspace
+```
+
+`skill/.mcp.json` 是项目级接入示例。
+
+## 包结构
+
+```text
+finskit/
+├── cli.py            数据摄取命令行（直接调 runtime，无宿主依赖）
+├── toolkit.py        只读工具装配入口，对外通用 Python API
+├── mcp_server.py     MCP 协议适配（只做转换，不定义工具）
+├── gate.py           CN/HK PDF 下载的跨进程并发闸门（文件锁实现）
+├── limits.py         工具返回上限配置
+├── exec_context.py   单次工具调用的执行上下文
+├── fins/             财报领域实现：仓储、下载器、pipeline、处理器、工具服务
+├── processors/       文档处理器基座（Docling / Markdown / HTML）
+├── tooling/          工具注册与执行框架（schema、校验、截断、fetch_more）
+├── contracts/        取消令牌、环境变量名、直接操作命令与结果模型
+└── runtime/          日志、文件锁、工作区路径、Docling 运行时
+```
+
+## 测试
+
+```bash
+pytest tests -q        # 全程离线：tmp_path 工作区 + httpx MockTransport
+pyright
+```
+
+## 与并发限流有关的说明
+
+CN/HK 的 PDF 下载段有并发闸门（默认每个来源 2 个并发），基于工作区内的文件锁实现，
+在同一台机器的多个进程间有效。跨机器部署需要自行实现
+`finskit.fins.pipelines.cn_download_pdf_gate.CnDownloadPdfGateProtocol` 并注入。
+
+## 来源
+
+本包的财报领域实现与文档处理器提取自 dayu-agent（源 commit `2115c86`），
+已完全去除对原项目的依赖，可独立安装运行。
