@@ -139,6 +139,8 @@ finskit/
 ├── tooling/          工具注册与执行框架（schema、校验、截断、fetch_more）
 ├── contracts/        取消令牌、环境变量名、直接操作命令与结果模型
 └── runtime/          日志、文件锁、工作区路径、Docling 运行时
+
+utils/                开发期批量脚本（不随包分发）
 ```
 
 ## 测试
@@ -147,6 +149,35 @@ finskit/
 pytest tests -q        # 全程离线：tmp_path 工作区 + httpx MockTransport
 pyright
 ```
+
+## 文档质量评分（开发用）
+
+改动处理器后，用可喂性评分量化回归，别靠肉眼看快照。评分只读 `process --ci` 导出的
+`tool_snapshot_*`，不重跑处理，也不联网。
+
+```bash
+# 1. 先带 --ci 处理，导出快照
+fins process --ticker AAPL --ci --overwrite
+
+# 2a. SEC 路线（110 分制，按 form 选 profile）
+python -m finskit.fins.score_sec_ci --form 10-K --tickers AAPL,AMZN
+
+# 2b. CN/HK Docling 路线（独立评分规则，不复用 SEC Item 覆盖率）
+python -m finskit.fins.score_docling_ci --tickers 0700.HK,BABA
+```
+
+退出码 0 表示批次达标，1 表示未达标，可直接接进 CI。`--output-json` / `--output-md`
+指定报告落盘路径。
+
+`utils/` 下是覆盖整个工作区的批量驱动，跑法固定、结果按 `--tag` 归档：
+
+| 脚本 | 用途 |
+|---|---|
+| `utils/llm_ci_process.py` | 并行跑 `process --ci --overwrite`，按 ticker 分批并汇总失败文档 |
+| `utils/llm_ci_score.py` | 逐 form 调 `score_sec_ci`，输出 form 级与全局 summary，外加"未纳入评分"的缺口诊断 |
+| `utils/llm_docling_ci_score.py` | CN/HK Docling 路线的批量 score runner |
+
+评分口径与调优方法记在 `docs/llm_consumability.md`（SEC）与 `docs/cn_hk_docling_ci.md`（CN/HK）。
 
 ## 与并发限流有关的说明
 
