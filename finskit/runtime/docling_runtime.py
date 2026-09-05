@@ -4,31 +4,30 @@
 
 1. 解析稳定的设备策略；
 2. 构造带统一参数的 Docling `DocumentConverter`；
-3. 维护一条二维（backend × device）的有序回退尝试链，自动绕开
+3. 维护一条二维（device × backend）的有序回退尝试链，自动绕开
    docling-parse 后端在某些上市公司年报 PDF 上把合法文档判定为
-   ``not valid`` 的情况，并兼容 GPU/MPS 推理崩溃后的 CPU 兜底。
+   ``not valid`` 的情况，并在加速器（CUDA / ROCm / MPS / XPU）推理
+   崩溃后兜底到 CPU。
 
 当前策略：
 
 - 若显式设置环境变量 ``FINSKIT_DOCLING_DEVICE``，则以该值为准。
 - 若未显式设置，则默认使用 ``auto``。
-- 转换尝试链按平台展开：
-  - 非 Windows（macOS / Linux）：
-    1. ``backend=docling-parse, device=resolved``：保留现状，覆盖正常路径。
-    2. ``backend=pypdfium2, device=resolved``：救 docling-parse 解析失败。
-    3. ``backend=docling-parse, device=cpu``：仅当 ``resolved == auto`` 追加，
-       救加速器栈在 ``auto`` 阶段崩溃的故障。
-  - Windows + 显式加速器设备（``cuda/mps/xpu``）或 ``auto`` 且 CUDA 可用：
-    1. ``backend=docling-parse, device=resolved``：GPU 路径实测稳定，
-       优先保留解析质量。
-    2. ``backend=pypdfium2, device=resolved``：救 docling-parse 解析失败。
-  - Windows + ``cpu``，或 ``auto`` 但 CUDA 不可用：
-    1. ``backend=pypdfium2, device=resolved``：优先，规避 docling-parse 在
-       Windows 上的 ``std::bad_alloc`` 与 mbcs 路径编码两类已知崩溃。
-    2. ``backend=docling-parse, device=resolved``：兜底，给特殊文档保留机会。
-    3. ``backend=docling-parse, device=cpu``：仅当 ``resolved == auto`` 追加。
+- 转换尝试链是「设备 × backend」的有序笛卡尔积：
+  - 设备序为 ``[resolved]``，且当 ``resolved`` 不是 ``cpu`` 时追加一档
+    ``cpu``，用于加速器推理失败后的兜底；``resolved`` 本身是 ``cpu`` 时
+    不重复追加。
+  - 每个设备档位内的 backend 序按平台决定：
+    - Windows + ``cpu``（以及 Windows + ``auto`` 但 CUDA 不可用）：
+      ``pypdfium2`` 优先，规避 docling-parse 在 Windows 上的
+      ``std::bad_alloc`` 与 mbcs 路径编码两类已知崩溃；``docling-parse``
+      随后兜底，给特殊文档保留机会。
+    - 其余情况（非 Windows，或 Windows + 加速器设备）：``docling-parse``
+      优先以维持解析质量，``pypdfium2`` 随后救 docling-parse 解析失败。
 - 任意一档成功即返回；全部失败时抛出最后一次异常，并以**首次**失败
   作为 ``__cause__``，便于排查首因。
+- CPU 兜底只对 Python 层可捕获的异常生效；GPU 驱动级段错误或 C++ 层崩溃
+  直接杀进程时无法回退，此时应改用 ``FINSKIT_DOCLING_DEVICE=cpu``。
 """
 
 from __future__ import annotations
@@ -286,58 +285,61 @@ def _should_prefer_docling_parse_first_on_windows(resolved_device_name: str) -> 
     return resolved_device_name == _AUTO_DEVICE_NAME and _is_windows_cuda_available()
 
 
-def _plan_conversion_attempts(resolved_device_name: str) -> list[_DoclingConversionAttempt]:
-    """按二维回退策略生成 Docling 转换尝试链。
-
-    Windows 上 docling-parse 后端在某些 PDF 上会在 C++ 层抛 ``std::bad_alloc``，
-    且对 mbcs 路径编码也存在已知 bug；为减少 CPU/auto 路径的首次失败概率
-    与日志刷屏，Windows 在未显式选择加速器设备且 CUDA 不可用时把
-    ``pypdfium2`` 提到首位。Windows 显式加速器设备、Windows auto 且 CUDA
-    可用、以及其它平台保持 ``docling-parse`` 优先，以维持既有解析质量。
+def _plan_backend_order(device_name: str) -> tuple[str, str]:
+    """按平台与设备给出该设备档位内的 backend 优先序。
 
     Args:
-        resolved_device_name: 已规范化的 Docling 设备名。
+        device_name: 已规范化的 Docling 设备名。
 
     Returns:
-        有序的尝试链，至少包含一项。
+        有序的 backend 名二元组，首项优先尝试。
 
     Raises:
         无。
     """
 
     prefers_pypdfium2_first = _is_windows_platform() and not (
-        _should_prefer_docling_parse_first_on_windows(resolved_device_name)
+        _should_prefer_docling_parse_first_on_windows(device_name)
     )
     if prefers_pypdfium2_first:
-        attempts: list[_DoclingConversionAttempt] = [
-            _DoclingConversionAttempt(
-                backend_name=_PYPDFIUM2_BACKEND_NAME,
-                device_name=resolved_device_name,
-            ),
-            _DoclingConversionAttempt(
-                backend_name=_DOCLING_PARSE_BACKEND_NAME,
-                device_name=resolved_device_name,
-            ),
-        ]
-    else:
-        attempts = [
-            _DoclingConversionAttempt(
-                backend_name=_DOCLING_PARSE_BACKEND_NAME,
-                device_name=resolved_device_name,
-            ),
-            _DoclingConversionAttempt(
-                backend_name=_PYPDFIUM2_BACKEND_NAME,
-                device_name=resolved_device_name,
-            ),
-        ]
-    if resolved_device_name == _AUTO_DEVICE_NAME:
-        attempts.append(
-            _DoclingConversionAttempt(
-                backend_name=_DOCLING_PARSE_BACKEND_NAME,
-                device_name=_CPU_DEVICE_NAME,
-            )
-        )
-    return attempts
+        return (_PYPDFIUM2_BACKEND_NAME, _DOCLING_PARSE_BACKEND_NAME)
+    return (_DOCLING_PARSE_BACKEND_NAME, _PYPDFIUM2_BACKEND_NAME)
+
+
+def _plan_conversion_attempts(resolved_device_name: str) -> list[_DoclingConversionAttempt]:
+    """按「设备 × backend」笛卡尔积生成 Docling 转换尝试链。
+
+    设备序为 ``[resolved]``，并在 ``resolved`` 不是 ``cpu`` 时追加一档 ``cpu``：
+    显式 ``cuda``（含 ROCm 以 HIP 冒充的 ``cuda`` 设备）/ ``mps`` / ``xpu`` 与
+    ``auto`` 一样需要加速器崩溃后的 CPU 兜底，否则一次算子级异常就会让整份
+    PDF 判失败。
+
+    每个设备档位内的 backend 序由 `_plan_backend_order` 按平台给出：Windows 上
+    docling-parse 在某些 PDF 上会在 C++ 层抛 ``std::bad_alloc``，且对 mbcs 路径
+    编码存在已知 bug，故 Windows 的 CPU 档（含 ``auto`` 但 CUDA 不可用）把
+    ``pypdfium2`` 提到首位；其余情况保持 ``docling-parse`` 优先以维持解析质量。
+
+    兜底只对 Python 层可捕获的异常生效：GPU 驱动级段错误或 C++ 层崩溃直接杀
+    进程时无法回退，此时应改用 ``FINSKIT_DOCLING_DEVICE=cpu``。
+
+    Args:
+        resolved_device_name: 已规范化的 Docling 设备名。
+
+    Returns:
+        有序的尝试链，至少包含两项。
+
+    Raises:
+        无。
+    """
+
+    device_chain = [resolved_device_name]
+    if resolved_device_name != _CPU_DEVICE_NAME:
+        device_chain.append(_CPU_DEVICE_NAME)
+    return [
+        _DoclingConversionAttempt(backend_name=backend_name, device_name=device_name)
+        for device_name in device_chain
+        for backend_name in _plan_backend_order(device_name)
+    ]
 
 
 def build_docling_pdf_converter(
