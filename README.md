@@ -45,15 +45,16 @@ fins process  --ticker AAPL
 # 2. 分析（模型多轮调用；下面三条通道是同一套工具）
 fins-tool --list                                          # 全部工具的 JSON Schema
 fins-tool list_documents --json '{"ticker": "AAPL"}'      # 2a. 命令行
-claude mcp add fins -- fins-mcp --base "$(pwd)/workspace" # 2b. MCP server
+claude mcp add fins -- fins-mcp                          # 2b. MCP server
 ```
 
 ```python
 # 2c. 或者在任意 agent 框架里直接用 Python API
 from pathlib import Path
+from finskit.runtime.workspace_paths import resolve_default_workspace
 from finskit.toolkit import FinsToolkit
 
-toolkit = FinsToolkit(Path("./workspace"))
+toolkit = FinsToolkit(Path(resolve_default_workspace()))  # 与 CLI 同一工作区
 tools = toolkit.get_schemas()                      # OpenAI function calling 格式，可直接投喂模型
 envelope = toolkit.execute("list_documents", {"ticker": "AAPL"})
 ```
@@ -61,7 +62,7 @@ envelope = toolkit.execute("list_documents", {"ticker": "AAPL"})
 ## 工作区布局
 
 ```text
-workspace/
+~/fins-workspace/
 ├── portfolio/{ticker}/
 │   ├── filings/      # 下载或上传的原始财报
 │   ├── materials/    # 补充材料

@@ -11,7 +11,8 @@ MCP 的客户端（Claude Code、Claude Desktop、其它 agent 框架）都能�
 启动：
 
 ```bash
-fins-mcp --base ./workspace
+# 工作区默认 ~/fins-workspace；需要换时加 --base <WORKSPACE> 或设 FINSKIT_WORKSPACE
+fins-mcp
 ```
 """
 

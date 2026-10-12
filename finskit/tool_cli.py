@@ -17,8 +17,9 @@
 用法：
 
 ```bash
-fins-tool --list --base ./workspace
-fins-tool list_documents --json '{"ticker": "AAPL"}' --base ./workspace
+# 工作区默认 ~/fins-workspace；需要换时加 --base <WORKSPACE> 或设 FINSKIT_WORKSPACE
+fins-tool --list
+fins-tool list_documents --json '{"ticker": "AAPL"}'
 ```
 """
 

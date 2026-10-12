@@ -4,7 +4,7 @@
 它不关心谁来调用——CLI、`FinsToolkit`、MCP server 都是它的消费方。
 
 本文档写的是这个领域包**内部怎么组织、有哪些必须守住的边界**。对外怎么用见仓库根
-`README.md`；模型侧的调用纪律见 `skill/SKILL.md`。
+`README.md`；模型侧的调用纪律见 仓库根 `SKILL.md`。
 
 ## 1. 两条执行路径
 

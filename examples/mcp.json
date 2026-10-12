@@ -2,7 +2,7 @@
   "mcpServers": {
     "fins": {
       "command": "fins-mcp",
-      "args": ["--base", "${FINSKIT_WORKSPACE}"],
+      "args": [],
       "env": {
         "SEC_USER_AGENT": "${SEC_USER_AGENT}"
       }
