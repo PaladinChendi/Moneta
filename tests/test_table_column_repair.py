@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from finskit.processors.base import uniquify_table_columns
+from dayu.engine.processors.base import uniquify_table_columns
 
 
 @pytest.mark.unit

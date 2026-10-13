@@ -9,8 +9,8 @@ from typing import Any, BinaryIO, Optional
 
 import pytest
 
-from finskit.contracts.cancellation import CancelledError
-from finskit.fins.domain.document_models import (
+from dayu.contracts.cancellation import CancelledError
+from dayu.fins.domain.document_models import (
     CompanyMeta,
     DocumentHandle,
     DocumentQuery,
@@ -20,9 +20,9 @@ from finskit.fins.domain.document_models import (
     ProcessedUpdateRequest,
     SourceHandle,
 )
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.storage import FsProcessedDocumentRepository
-from finskit.fins.storage.local_file_source import LocalFileSource
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.storage import FsProcessedDocumentRepository
+from dayu.fins.storage.local_file_source import LocalFileSource
 from tests.legacy_repository_adapters import (
     export_tool_snapshot_with_legacy_repository as export_tool_snapshot,
 )

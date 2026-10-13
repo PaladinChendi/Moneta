@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "fins": {
-      "command": "fins-mcp",
+      "command": "/path/to/fins-skill/bin/fins-mcp",
       "args": [],
       "env": {
         "SEC_USER_AGENT": "${SEC_USER_AGENT}"

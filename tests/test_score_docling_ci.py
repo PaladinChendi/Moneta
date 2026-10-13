@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from finskit.fins.domain.document_models import (
+from dayu.fins.domain.document_models import (
     ProcessedCreateRequest,
     ProcessedHandle,
     SourceDocumentUpsertRequest,
 )
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.score_docling_ci import (
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.score_docling_ci import (
     JsonObject,
     PROFILES,
     REPORT_KIND_ANNUAL,

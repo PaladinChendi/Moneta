@@ -10,12 +10,12 @@ from typing import Any, Protocol
 
 import pytest
 
-from finskit.fins.domain.document_models import FilingCreateRequest, MaterialCreateRequest
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.pipelines import cn_pipeline
-from finskit.fins.pipelines.cn_pipeline import CnPipeline
-from finskit.fins.processors.registry import build_fins_processor_registry
-from finskit.fins.storage.local_file_store import LocalFileStore
+from dayu.fins.domain.document_models import FilingCreateRequest, MaterialCreateRequest
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.pipelines import cn_pipeline
+from dayu.fins.pipelines.cn_pipeline import CnPipeline
+from dayu.fins.processors.registry import build_fins_processor_registry
+from dayu.fins.storage.local_file_store import LocalFileStore
 from tests.storage_testkit import build_storage_core
 
 

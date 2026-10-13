@@ -1,4 +1,4 @@
-"""``finskit/fins/pipelines/cn_form_utils.py`` 单元测试。
+"""``dayu/fins/pipelines/cn_form_utils.py`` 单元测试。
 
 覆盖：
 
@@ -18,7 +18,7 @@ import datetime as dt
 
 import pytest
 
-from finskit.fins.pipelines.cn_form_utils import (
+from dayu.fins.pipelines.cn_form_utils import (
     DEFAULT_FORMS_CN,
     DEFAULT_FORMS_HK,
     DownloadWindow,

@@ -9,10 +9,10 @@ from unittest.mock import patch
 
 import pytest
 
-from finskit.fins.processors import bs_ten_k_processor as module
-from finskit.fins.processors import ten_k_form_common
-from finskit.fins.processors.sec_form_section_common import _VirtualSection
-from finskit.fins.processors.ten_k_form_common import _build_ten_k_markers
+from dayu.fins.processors import bs_ten_k_processor as module
+from dayu.fins.processors import ten_k_form_common
+from dayu.fins.processors.sec_form_section_common import _VirtualSection
+from dayu.fins.processors.ten_k_form_common import _build_ten_k_markers
 
 
 class _SourceStub:

@@ -10,9 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, BinaryIO, Callable, Literal, Optional, Protocol, cast
 
-from finskit.processors.source import Source
-from finskit.tooling.tool_registry import ToolRegistry
-from finskit.fins.domain.document_models import (
+from dayu.engine.processors.source import Source
+from dayu.engine.tool_registry import ToolRegistry
+from dayu.fins.domain.document_models import (
     CompanyMeta,
     CompanyMetaInventoryEntry,
     DocumentEntry,
@@ -29,17 +29,17 @@ from finskit.fins.domain.document_models import (
     SourceDocumentUpsertRequest,
     SourceHandle,
 )
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.pipelines.tool_snapshot_export import export_tool_snapshot as _export_tool_snapshot
-from finskit.fins.storage import (
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.pipelines.tool_snapshot_export import export_tool_snapshot as _export_tool_snapshot
+from dayu.fins.storage import (
     CompanyMetaRepositoryProtocol,
     DocumentBlobRepositoryProtocol,
     ProcessedDocumentRepositoryProtocol,
     SourceDocumentRepositoryProtocol,
 )
-from finskit.fins.tools import FinsToolLimits
-from finskit.fins.tools.fins_tools import register_fins_read_tools as _register_fins_read_tools
-from finskit.fins.tools.service import FinsToolService as _FinsToolService
+from dayu.fins.tools import FinsToolLimits
+from dayu.fins.tools.fins_tools import register_fins_read_tools as _register_fins_read_tools
+from dayu.fins.tools.service import FinsToolService as _FinsToolService
 
 
 def _forward_legacy_processed_write(

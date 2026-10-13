@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CN/HK Docling CI 批量 score runner。
 
-该脚本固定调用 ``python -m finskit.fins.score_docling_ci``，把 CN/HK Docling
+该脚本固定调用 ``python -m dayu.fins.score_docling_ci``，把 CN/HK Docling
 CI 的评分输出收敛到 ``workspace/tmp/docling_ci_score/{tag}``。它不处理
 SEC form，不调用 ``score_sec_ci``，也不修改 scorer/profile。
 """
@@ -20,9 +20,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.storage import FsCompanyMetaRepository, FsSourceDocumentRepository
-from finskit.fins.ticker_normalization import try_normalize_ticker
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.storage import FsCompanyMetaRepository, FsSourceDocumentRepository
+from dayu.fins.ticker_normalization import try_normalize_ticker
 
 DEFAULT_BASE = "workspace"
 DEFAULT_TAG = "manual"
@@ -457,7 +457,7 @@ def _build_score_command(
     command = [
         sys.executable,
         "-m",
-        "finskit.fins.score_docling_ci",
+        "dayu.fins.score_docling_ci",
         "--base",
         str(workspace_root),
         "--source-kind",

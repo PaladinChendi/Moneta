@@ -7,11 +7,11 @@ from typing import Any, AsyncIterator, Optional
 
 import pytest
 
-from finskit.fins.ingestion.process_events import ProcessEvent
-from finskit.fins.ingestion.process_events import ProcessEventType
-from finskit.fins.ingestion.service import FinsIngestionService
-from finskit.fins.pipelines.download_events import DownloadEvent
-from finskit.fins.pipelines.download_events import DownloadEventType
+from dayu.fins.ingestion.process_events import ProcessEvent
+from dayu.fins.ingestion.process_events import ProcessEventType
+from dayu.fins.ingestion.service import FinsIngestionService
+from dayu.fins.pipelines.download_events import DownloadEvent
+from dayu.fins.pipelines.download_events import DownloadEventType
 
 
 class _FakeIngestionBackend:

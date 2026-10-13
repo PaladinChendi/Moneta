@@ -18,15 +18,15 @@ from types import TracebackType
 
 import pytest
 
-from finskit.processors.processor_registry import ProcessorRegistry
-from finskit.fins.domain.document_models import (
+from dayu.engine.processors.processor_registry import ProcessorRegistry
+from dayu.fins.domain.document_models import (
     FileObjectMeta,
     FilingUpdateRequest,
     RejectedFilingArtifact,
     RejectedFilingArtifactUpsertRequest,
 )
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.pipelines.cn_download_models import (
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.pipelines.cn_download_models import (
     CN_PIPELINE_DOWNLOAD_VERSION,
     CnCompanyProfile,
     CnFiscalPeriod,
@@ -35,11 +35,11 @@ from finskit.fins.pipelines.cn_download_models import (
     CnSourceProvider,
     DownloadedReportAsset,
 )
-from finskit.fins.pipelines.cn_download_pdf_gate import CnDownloadPdfGateProtocol, NoopCnDownloadPdfGate
-from finskit.fins.pipelines.cn_pipeline import CnPipeline
-from finskit.fins.pipelines.docling_upload_service import build_cn_filing_ids
-from finskit.fins.pipelines.download_events import DownloadEvent, DownloadEventType
-from finskit.fins.storage import FilingMaintenanceRepositoryProtocol
+from dayu.fins.pipelines.cn_download_pdf_gate import CnDownloadPdfGateProtocol, NoopCnDownloadPdfGate
+from dayu.fins.pipelines.cn_pipeline import CnPipeline
+from dayu.fins.pipelines.docling_upload_service import build_cn_filing_ids
+from dayu.fins.pipelines.download_events import DownloadEvent, DownloadEventType
+from dayu.fins.storage import FilingMaintenanceRepositoryProtocol
 from tests.storage_testkit import build_fs_storage_test_context
 
 JsonScalar: TypeAlias = str | int | float | bool | None
@@ -447,11 +447,11 @@ def test_cn_download_logs_match_sec_download_shape(
         info_logs.append(f"{module} {message}")
 
     monkeypatch.setattr(
-        "finskit.fins.pipelines.cn_download_workflow.Log.info",
+        "dayu.fins.pipelines.cn_download_workflow.Log.info",
         capture_info,
     )
     monkeypatch.setattr(
-        "finskit.fins.pipelines.cn_download_filing_workflow.Log.info",
+        "dayu.fins.pipelines.cn_download_filing_workflow.Log.info",
         capture_info,
     )
     discovery = _FakeDiscoveryClient(temp_dir=tmp_path, candidates=(_candidate(),))

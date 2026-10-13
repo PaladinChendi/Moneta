@@ -7,8 +7,8 @@ from typing import Optional
 
 import pytest
 
-from finskit.fins.processors.bs_eight_k_processor import BsEightKFormProcessor
-from finskit.fins.storage.local_file_source import LocalFileSource
+from dayu.fins.processors.bs_eight_k_processor import BsEightKFormProcessor
+from dayu.fins.storage.local_file_source import LocalFileSource
 
 
 def _make_source(path: Path, *, media_type: Optional[str] = "text/html") -> LocalFileSource:

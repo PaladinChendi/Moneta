@@ -6,12 +6,12 @@ from typing import Any, Callable, Optional, cast
 
 import pytest
 
-from finskit.processors.source import Source
-from finskit.tooling.tool_registry import ToolRegistry
-from finskit.fins.domain.document_models import CompanyMeta, SourceHandle
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.ingestion.service import FinsIngestionService
-from finskit.fins.tools import (
+from dayu.engine.processors.source import Source
+from dayu.engine.tool_registry import ToolRegistry
+from dayu.fins.domain.document_models import CompanyMeta, SourceHandle
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.ingestion.service import FinsIngestionService
+from dayu.fins.tools import (
     FinsToolLimits,
     register_fins_ingestion_tools,
 )

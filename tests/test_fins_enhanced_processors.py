@@ -9,11 +9,11 @@ from typing import Any, Optional
 import pandas as pd
 import pytest
 
-from finskit.fins.processors.fins_bs_processor import FinsBSProcessor
-from finskit.fins.processors.fins_docling_processor import FinsDoclingProcessor
-from finskit.fins.processors.fins_markdown_processor import FinsMarkdownProcessor
-from finskit.fins.processors.sec_html_rules import strip_edgar_sgml_envelope
-from finskit.fins.storage.local_file_source import LocalFileSource
+from dayu.fins.processors.fins_bs_processor import FinsBSProcessor
+from dayu.fins.processors.fins_docling_processor import FinsDoclingProcessor
+from dayu.fins.processors.fins_markdown_processor import FinsMarkdownProcessor
+from dayu.fins.processors.sec_html_rules import strip_edgar_sgml_envelope
+from dayu.fins.storage.local_file_source import LocalFileSource
 
 
 def _make_source(path: Path, *, media_type: str) -> LocalFileSource:
@@ -458,7 +458,7 @@ def test_fins_docling_processor_relabels_financial_tables(
     ]
     fake_doc = _FakeDocument(linear_items=linear_items, tables=[table])
     monkeypatch.setattr(
-        "finskit.processors.docling_processor._load_docling_document",
+        "dayu.engine.processors.docling_processor._load_docling_document",
         lambda _: fake_doc,
     )
 
@@ -516,7 +516,7 @@ def test_fins_docling_processor_derives_financial_caption_from_table_body(
     ]
     fake_doc = _FakeDocument(linear_items=linear_items, tables=[table])
     monkeypatch.setattr(
-        "finskit.processors.docling_processor._load_docling_document",
+        "dayu.engine.processors.docling_processor._load_docling_document",
         lambda _: fake_doc,
     )
 

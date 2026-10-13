@@ -7,11 +7,11 @@ from typing import Any, Optional
 
 import pytest
 
-from finskit.processors.processor_registry import ProcessorRegistry
-from finskit.fins.domain.document_models import ProcessedCreateRequest, ProcessedUpdateRequest
-from finskit.fins.domain.document_models import DocumentHandle, DocumentMeta, DocumentQuery, DocumentSummary, ProcessedDeleteRequest, ProcessedHandle
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.pipelines import processing_helpers as helpers
+from dayu.engine.processors.processor_registry import ProcessorRegistry
+from dayu.fins.domain.document_models import ProcessedCreateRequest, ProcessedUpdateRequest
+from dayu.fins.domain.document_models import DocumentHandle, DocumentMeta, DocumentQuery, DocumentSummary, ProcessedDeleteRequest, ProcessedHandle
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.pipelines import processing_helpers as helpers
 
 
 @dataclass

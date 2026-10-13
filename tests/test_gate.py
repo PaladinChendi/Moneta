@@ -1,4 +1,4 @@
-"""``finskit/gate.py`` CN/HK 下载闸门单元测试。
+"""``dayu/services/fins_download_lane_gate.py`` CN/HK 下载闸门单元测试。
 
 覆盖点：
 - permit 在限额内可正常获取与释放。
@@ -13,9 +13,9 @@ from typing import cast
 
 import pytest
 
-from finskit.contracts.cancellation import CancelledError
-from finskit.fins.pipelines.cn_download_models import CnSourceProvider
-from finskit.gate import FileLockCnDownloadPdfGate
+from dayu.contracts.cancellation import CancelledError
+from dayu.fins.pipelines.cn_download_models import CnSourceProvider
+from dayu.services.fins_download_lane_gate import FileLockCnDownloadPdfGate
 
 
 @pytest.mark.unit

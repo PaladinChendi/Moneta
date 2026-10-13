@@ -23,9 +23,9 @@
 
 ### Profile 分层原则
 
-- **SEC profile**：覆盖 10-K、10-Q、20-F、6-K、8-K、SC 13G、DEF 14A。评分入口为当前已实现的 `finskit.fins.score_sec_ci`，规则真源是 SEC form / Item / Part 与事件类表单关键词。
+- **SEC profile**：覆盖 10-K、10-Q、20-F、6-K、8-K、SC 13G、DEF 14A。评分入口为当前已实现的 `dayu.fins.score_sec_ci`，规则真源是 SEC form / Item / Part 与事件类表单关键词。
 - **CN/HK Docling profile**：覆盖 A 股、港股 filing/material 的 Docling JSON 工具快照。CN/HK 没有 `Item 7`、`Item 8` 等 SEC 法定结构，不评估 SEC Item 覆盖率；应按年报、半年报、季报、材料类文档分别设定关键章节、表格、搜索和页面定位规则。
-- **快照真源**：所有 profile 都以 `fins process --ci` 产出的 `tool_snapshot_*` 为评分输入；文档、processed、blob、snapshot 的发现与读取必须走 `finskit.fins.storage` 仓储协议和实现。
+- **快照真源**：所有 profile 都以 `python utils/admin.py process --ci` 产出的 `tool_snapshot_*` 为评分输入；文档、processed、blob、snapshot 的发现与读取必须走 `dayu.fins.storage` 仓储协议和实现。
 
 ---
 
@@ -427,25 +427,25 @@ DEF 14A（章节以关键词匹配识别）：
 
 ```bash
 # 评分 10-K
-python -m finskit.fins.score_sec_ci --form 10-K --tickers AAPL,AMZN,V,TDG,AXON
+python -m dayu.fins.score_sec_ci --form 10-K --tickers AAPL,AMZN,V,TDG,AXON
 
 # 评分 10-Q
-python -m finskit.fins.score_sec_ci --form 10-Q --tickers AAPL,AMZN,V,TDG,AXON
+python -m dayu.fins.score_sec_ci --form 10-Q --tickers AAPL,AMZN,V,TDG,AXON
 
 # 评分 20-F
-python -m finskit.fins.score_sec_ci --form 20-F --tickers TSM,ASML
+python -m dayu.fins.score_sec_ci --form 20-F --tickers TSM,ASML
 
 # 评分 6-K
-python -m finskit.fins.score_sec_ci --form 6-K --tickers TCOM
+python -m dayu.fins.score_sec_ci --form 6-K --tickers TCOM
 
 # 评分 8-K
-python -m finskit.fins.score_sec_ci --form 8-K --tickers AAPL,AMZN,V,TDG,AXON
+python -m dayu.fins.score_sec_ci --form 8-K --tickers AAPL,AMZN,V,TDG,AXON
 
 # 评分 SC 13G
-python -m finskit.fins.score_sec_ci --form "SC 13G" --tickers AMZN
+python -m dayu.fins.score_sec_ci --form "SC 13G" --tickers AMZN
 
 # 评分 DEF 14A
-python -m finskit.fins.score_sec_ci --form "DEF 14A" --tickers AAPL,AMZN,V,TDG,AXON
+python -m dayu.fins.score_sec_ci --form "DEF 14A" --tickers AAPL,AMZN,V,TDG,AXON
 
 # Makefile 集成
 make score-ci                        # 默认 10-K
@@ -546,8 +546,8 @@ CN/HK Docling profile 适用于 A 股与港股的 `filing`、`material` 文档�
 
 该 scorer 入口尚未实现，本文只定义 Phase 1 可直接落地的 scorer 边界：
 
-- 新增独立入口，例如 `finskit.fins.score_docling_ci`；不把 CN/HK 规则硬塞进 `finskit.fins.score_sec_ci`。
-- 支持 `SourceKind.FILING` 与 `SourceKind.MATERIAL`，发现样本、读取 source/processed/blob/snapshot 一律走 `finskit.fins.storage`。
+- 新增独立入口，例如 `dayu.fins.score_docling_ci`；不把 CN/HK 规则硬塞进 `dayu.fins.score_sec_ci`。
+- 支持 `SourceKind.FILING` 与 `SourceKind.MATERIAL`，发现样本、读取 source/processed/blob/snapshot 一律走 `dayu.fins.storage`。
 - 读取现有 `tool_snapshot_*`：`get_document_sections`、`read_section`、`list_tables`、`get_table`、`get_page_content`、`get_financial_statement`、`search_document`、`query_xbrl_facts`。CN/HK Docling 首版评分主要依赖 section/table/page/search 快照，不把 XBRL 可用性作为 hard gate。
 - 输出 JSON/MD 报告时可复用 SEC scorer 的报告形态，但 profile、扣分项、hard gate 必须独立。
 
@@ -662,8 +662,8 @@ Docling 页面定位是 CN/HK profile 的独立维度，因为 PDF 转 Docling �
 
 ### 架构边界
 
-- `finskit.processors.docling_processor.DoclingProcessor` 只放通用 Docling 抽取能力：线性 items、sections、tables、`read_section`、`read_table`、search、page_content。
-- `finskit.fins.processors.fins_docling_processor.FinsDoclingProcessor` 与 fins 处理层放 CN/HK 财报语义增强，例如金融表格识别、中文/繁中文章节语义、三大报表定位。
+- `dayu.engine.processors.docling_processor.DoclingProcessor` 只放通用 Docling 抽取能力：线性 items、sections、tables、`read_section`、`read_table`、search、page_content。
+- `dayu.fins.processors.fins_docling_processor.FinsDoclingProcessor` 与 fins 处理层放 CN/HK 财报语义增强，例如金融表格识别、中文/繁中文章节语义、三大报表定位。
 - scorer/profile 放评分规则、阈值、hard gate、report kind 选择；CN/HK scorer 不反向污染 engine，也不改 SEC scorer 的法定 Item 规则。
 - pipeline/snapshot 只负责同源快照导出，继续复用 `process --ci` 与 `tool_snapshot_*`，不在导出阶段内嵌评分规则。
-- 所有文档、processed、blob、snapshot 读取必须走 `finskit.fins.storage`，禁止手拼 `workspace/portfolio/...` 路径。
+- 所有文档、processed、blob、snapshot 读取必须走 `dayu.fins.storage`，禁止手拼 `workspace/portfolio/...` 路径。

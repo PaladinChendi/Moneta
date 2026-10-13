@@ -1,0 +1,6 @@
+#!/bin/sh
+# fins 命令的自包含入口：模型（skill）通过它调用财报工具，不依赖 PATH。
+# .venv 缺失或 pyproject.toml 有更新时先自动执行 scripts/setup.sh，然后运行 .venv 里的 fins。
+ROOT=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+"$ROOT/scripts/setup.sh" --if-stale || exit 1
+exec "$ROOT/.venv/bin/fins" "$@"

@@ -7,10 +7,10 @@ from typing import Any, Optional
 
 import pytest
 
-from finskit.processors.processor_registry import ProcessorRegistry
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.pipelines import cn_pipeline as module
-from finskit.fins.pipelines.tool_snapshot_export import TOOL_SNAPSHOT_META_FILE_NAME
+from dayu.engine.processors.processor_registry import ProcessorRegistry
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.pipelines import cn_pipeline as module
+from dayu.fins.pipelines.tool_snapshot_export import TOOL_SNAPSHOT_META_FILE_NAME
 
 
 @pytest.mark.unit

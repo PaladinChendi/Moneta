@@ -29,7 +29,7 @@ def _detect_symlink_capability() -> tuple[bool, str]:
         无。
     """
 
-    with tempfile.TemporaryDirectory(prefix="finskit_symlink_probe_") as probe_dir:
+    with tempfile.TemporaryDirectory(prefix="fins_symlink_probe_") as probe_dir:
         probe_root = Path(probe_dir)
         target = probe_root / "target"
         target.write_text("probe", encoding="utf-8")

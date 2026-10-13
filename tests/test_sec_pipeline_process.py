@@ -10,12 +10,12 @@ from typing import Any, cast
 
 import pytest
 
-from finskit.fins.domain.document_models import FilingCreateRequest
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.pipelines.sec_pipeline import SecPipeline
-from finskit.fins.processors.registry import build_fins_processor_registry
+from dayu.fins.domain.document_models import FilingCreateRequest
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.pipelines.sec_pipeline import SecPipeline
+from dayu.fins.processors.registry import build_fins_processor_registry
 from tests.storage_testkit import build_storage_core
-from finskit.fins.storage.local_file_store import LocalFileStore
+from dayu.fins.storage.local_file_store import LocalFileStore
 
 
 def _portfolio_root(repository: object) -> Path:

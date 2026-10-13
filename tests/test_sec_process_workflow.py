@@ -7,11 +7,11 @@ from typing import Callable, Optional, cast
 
 import pytest
 
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.ingestion.process_events import ProcessEventType
-from finskit.fins.pipelines import sec_process_workflow as workflow_module
-from finskit.processors.processor_registry import ProcessorRegistry
-from finskit.fins.storage import ProcessedDocumentRepositoryProtocol, SourceDocumentRepositoryProtocol
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.ingestion.process_events import ProcessEventType
+from dayu.fins.pipelines import sec_process_workflow as workflow_module
+from dayu.engine.processors.processor_registry import ProcessorRegistry
+from dayu.fins.storage import ProcessedDocumentRepositoryProtocol, SourceDocumentRepositoryProtocol
 
 
 class _FakeDownloader:

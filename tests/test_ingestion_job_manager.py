@@ -10,13 +10,13 @@ from typing import Any, AsyncIterator, Optional
 
 import pytest
 
-from finskit.fins.ingestion.job_manager import (
+from dayu.fins.ingestion.job_manager import (
     IngestionJobManager,
     get_or_create_ingestion_job_manager,
 )
-from finskit.fins.ingestion.process_events import ProcessEvent, ProcessEventType
-from finskit.fins.ingestion.service import FinsIngestionService
-from finskit.fins.pipelines.download_events import DownloadEvent, DownloadEventType
+from dayu.fins.ingestion.process_events import ProcessEvent, ProcessEventType
+from dayu.fins.ingestion.service import FinsIngestionService
+from dayu.fins.pipelines.download_events import DownloadEvent, DownloadEventType
 
 
 class _BlockingDownloadBackend:

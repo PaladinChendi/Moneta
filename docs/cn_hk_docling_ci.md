@@ -1,14 +1,14 @@
 # 提高 CN/HK Docling CI 分数（执行版）
 
 ## 任务目标
-- 对当前工作区内**已存在且可被 `finskit.fins.storage` 扫描识别**的 A 股 / 港股文档全集做 CN/HK Docling CI 评估。
+- 对当前工作区内**已存在且可被 `dayu.fins.storage` 扫描识别**的 A 股 / 港股文档全集做 CN/HK Docling CI 评估。
 - 评分对象固定为 `SourceKind.FILING` 与 `SourceKind.MATERIAL`。
 - 评分输入固定为 `process --ci` 产出的现有 `tool_snapshot_*`。
-- scorer 固定为 `python -m finskit.fins.score_docling_ci`。
+- scorer 固定为 `python -m dayu.fins.score_docling_ci`。
 - 优先级固定：**annual → semiannual → quarterly → material**。
 - 每轮只处理**一个问题簇**：同一 `report_kind`、同一扣分模式、同一真源。
 
-这不是 SEC CI。禁止使用 `finskit.fins.score_sec_ci`，禁止把 CN/HK 文档映射成 `10-K/10-Q/8-K`，禁止评估 SEC Item 覆盖率。
+这不是 SEC CI。禁止使用 `dayu.fins.score_sec_ci`，禁止把 CN/HK 文档映射成 `10-K/10-Q/8-K`，禁止评估 SEC Item 覆盖率。
 
 ## 成功标准
 - 消除可修复的 completeness failure 与 hard gate failure。
@@ -23,11 +23,11 @@
 - 不把 CN/HK 业务规则塞进 engine。
 
 ## 已知接口
-- `process`：`python -m finskit.cli process --ticker {ticker} --ci --overwrite [--document-id ...]`
+- `process`：`python utils/admin.py process --ticker {ticker} --ci --overwrite [--document-id ...]`
   - 只能按 ticker 执行。
   - `--document-id` 可重复传入，也支持单个参数中用逗号分隔多个 ID。
   - 传入 `--document-id` 时，只处理指定文档，不清空同 ticker 下其它 processed 结果。
-- `score`：`python -m finskit.fins.score_docling_ci --base workspace --tickers {tickers}`
+- `score`：`python -m dayu.fins.score_docling_ci --base workspace --tickers {tickers}`
   - 支持 `--output-json` / `--output-md`。
   - 支持 `--source-kind {all,filing,material}`。
   - 支持 `--report-kind {all,annual,semiannual,quarterly,material}`。
@@ -42,7 +42,7 @@
 ## 必须遵守
 1. 遵循 `AGENTS.md`。
 2. 不修改财报工具 schema。
-3. 除非`finskit.fins.score_docling_ci` 本身有问题，不修改 `finskit.fins.score_docling_ci` 来刷出 CN/HK 分数。
+3. 除非`dayu.fins.score_docling_ci` 本身有问题，不修改 `dayu.fins.score_docling_ci` 来刷出 CN/HK 分数。
 4. 不使用 SEC Item / Part / form 覆盖率判断 CN/HK。
 5. CI 扣分后必须核查同源证据，区分“原文如此”“Docling 抽取问题”“fins 增强问题”“snapshot 导出问题”“scorer/profile 问题”。
 6. 禁止硬编码公司特例；中文/繁中文同义词、report kind profile 与结构规则允许。
@@ -55,7 +55,7 @@
    - `scorer / profile 问题`
 10. `DoclingProcessor` 只放通用 Docling 能力。除非证据证明真源在 engine 通用层，否则不要改它。
 11. CN/HK 财报语义增强放 fins 层；评分规则放 scorer/profile；pipeline/snapshot 只负责同源快照导出。
-12. 文档、processed、blob、snapshot 的读取和定位必须走 `finskit.fins.storage` 仓储协议 / 实现，禁止手拼 `workspace/portfolio/...` 路径。
+12. 文档、processed、blob、snapshot 的读取和定位必须走 `dayu.fins.storage` 仓储协议 / 实现，禁止手拼 `workspace/portfolio/...` 路径。
 13. process 很耗时；除首次补齐 baseline 和最终人工总验外，**禁止每轮全量 process**。
 14. 内环验证采用最小增量；`pyright`、全量 `pytest tests/ -x`、README 对齐、全量 final 回归留到最后人工统一检查。
 
@@ -153,7 +153,7 @@ workspace/tmp/process_logs/{tag}/
 - 创建报告：`workspace/cn_hk_docling_ci_report_mmdd_HHMM.md`。
 - 本轮不新增 ticker，不执行下载。
 - 用 `CompanyMetaRepositoryProtocol.scan_company_meta_inventory()` 扫描当前工作区已有公司清单；跳过并记录隐藏目录、缺失 `meta.json`、非法目录。
-- 通过 `finskit.fins.storage` 公开仓储接口，扫描**本轮应纳入 CN/HK Docling CI 的文档全集**，作为 baseline 真源清单。
+- 通过 `dayu.fins.storage` 公开仓储接口，扫描**本轮应纳入 CN/HK Docling CI 的文档全集**，作为 baseline 真源清单。
 - 文档全集只包含 active source：
   - `SourceKind.FILING`
   - `SourceKind.MATERIAL`
@@ -243,7 +243,7 @@ python utils/llm_docling_ci_score.py \
   - `workspace/tmp/docling_ci_score/baseline/score.json`
   - 对应 `workspace/tmp/docling_ci_score/baseline/by_kind/*.json`
   - 必要时辅助读取对应 `.txt`
-  - 必须通过 `finskit.fins.storage` 核查 snapshot / Docling JSON / 原文
+  - 必须通过 `dayu.fins.storage` 核查 snapshot / Docling JSON / 原文
 - 当前 `report_kind` 内优先级：
   1. completeness failure
   2. hard gate failure
@@ -356,7 +356,7 @@ python utils/llm_docling_ci_score.py \
 
 ## 已核实 runner 边界
 - `utils/llm_ci_process.py` 只负责 process 子进程调度、日志与汇总；CN/HK 文档全集必须由当前执行 Agent 通过 storage 扫描得到，不能依赖该脚本的默认 available ticker 扫描。
-- `utils/llm_docling_ci_score.py` 只负责调用 `python -m finskit.fins.score_docling_ci`，并写入 `workspace/tmp/docling_ci_score/{tag}/`。
+- `utils/llm_docling_ci_score.py` 只负责调用 `python -m dayu.fins.score_docling_ci`，并写入 `workspace/tmp/docling_ci_score/{tag}/`。
 - `utils/llm_docling_ci_score.py` 未传 `--tickers` 时会通过 `CompanyMetaRepository` 与 `SourceDocumentRepository` 扫描目录名 / ticker 名可归一为 CN/HK、且存在 active `filing/material` 的 ticker。
 - `utils/llm_docling_ci_score.py` 固定生成：
   - `score.json`

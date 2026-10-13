@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from finskit.contracts.fins import (
+from dayu.contracts.fins import (
     DownloadCommandPayload,
     DownloadFilingResultStatus,
     DownloadProgressPayload,
@@ -21,27 +21,27 @@ from finskit.contracts.fins import (
     FinsProgressEventName,
     FinsResult,
 )
-from finskit.processors.processor_registry import ProcessorRegistry
-from finskit.fins.pipelines import PipelineProtocol
-from finskit.fins.pipelines.cn_download_models import (
+from dayu.engine.processors.processor_registry import ProcessorRegistry
+from dayu.fins.pipelines import PipelineProtocol
+from dayu.fins.pipelines.cn_download_models import (
     CnCompanyProfile,
     CnReportCandidate,
     CnReportQuery,
     DownloadedReportAsset,
 )
-from finskit.fins.pipelines.cn_download_pdf_gate import CnDownloadPdfGateProtocol
-from finskit.fins.pipelines.cn_pipeline import CnPipeline
-from finskit.fins.processors.registry import build_fins_processor_registry
-from finskit.fins.service_runtime import DefaultFinsRuntime
-from finskit.fins.storage import (
+from dayu.fins.pipelines.cn_download_pdf_gate import CnDownloadPdfGateProtocol
+from dayu.fins.pipelines.cn_pipeline import CnPipeline
+from dayu.fins.processors.registry import build_fins_processor_registry
+from dayu.fins.service_runtime import DefaultFinsRuntime
+from dayu.fins.storage import (
     CompanyMetaRepositoryProtocol,
     DocumentBlobRepositoryProtocol,
     FilingMaintenanceRepositoryProtocol,
     ProcessedDocumentRepositoryProtocol,
     SourceDocumentRepositoryProtocol,
 )
-from finskit.fins.ticker_normalization import NormalizedTicker
-import finskit.fins.service_runtime as service_runtime_module
+from dayu.fins.ticker_normalization import NormalizedTicker
+import dayu.fins.service_runtime as service_runtime_module
 
 _PDF_BYTES = b"%PDF-1.7\n" + b"1" * 2048
 _DOCLING_BYTES = b'{"document": "runtime-ok"}'

@@ -11,7 +11,7 @@ from typing import Any, Optional, cast
 
 import pytest
 
-from finskit.fins.processors.financial_enhancer import (
+from dayu.fins.processors.financial_enhancer import (
     FinsProcessorMixin,
     extra_financial_table_fields,
     is_financial_table,
@@ -1344,7 +1344,7 @@ class TestFinsProcessorMixin:
         Raises:
             AssertionError: 断言失败时抛出。
         """
-        from finskit.fins.processors.fins_bs_processor import FinsBSProcessor
+        from dayu.fins.processors.fins_bs_processor import FinsBSProcessor
         assert issubclass(FinsBSProcessor, FinsProcessorMixin)
         mro_names = [c.__name__ for c in FinsBSProcessor.__mro__]
         mixin_idx = mro_names.index("FinsProcessorMixin")
@@ -1363,7 +1363,7 @@ class TestFinsProcessorMixin:
         Raises:
             AssertionError: 断言失败时抛出。
         """
-        from finskit.fins.processors.fins_docling_processor import FinsDoclingProcessor
+        from dayu.fins.processors.fins_docling_processor import FinsDoclingProcessor
         assert issubclass(FinsDoclingProcessor, FinsProcessorMixin)
 
     def test_fins_markdown_processor_inherits_mixin(self) -> None:
@@ -1378,5 +1378,5 @@ class TestFinsProcessorMixin:
         Raises:
             AssertionError: 断言失败时抛出。
         """
-        from finskit.fins.processors.fins_markdown_processor import FinsMarkdownProcessor
+        from dayu.fins.processors.fins_markdown_processor import FinsMarkdownProcessor
         assert issubclass(FinsMarkdownProcessor, FinsProcessorMixin)

@@ -14,13 +14,13 @@ from typing import Optional
 
 import pytest
 
-from finskit.fins.processors.sec_form_section_common import (
+from dayu.fins.processors.sec_form_section_common import (
     _VirtualSectionProcessorMixin,
     _build_marker_title_ranges,
     _dedupe_markers,
     _extract_table_refs,
 )
-from finskit.processors.base import (
+from dayu.engine.processors.base import (
     SearchHit,
     SectionContent,
     SectionSummary,

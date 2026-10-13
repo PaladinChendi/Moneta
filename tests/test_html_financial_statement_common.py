@@ -10,7 +10,7 @@ from typing import Mapping, Optional
 import pandas as pd
 import pytest
 
-from finskit.fins.processors import html_financial_statement_common as html_statement_module
+from dayu.fins.processors import html_financial_statement_common as html_statement_module
 
 
 @dataclass(frozen=True)

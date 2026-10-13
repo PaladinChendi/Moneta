@@ -1,0 +1,7 @@
+#!/bin/sh
+# fins-mcp 的自包含入口：MCP 宿主配置里写这个文件的绝对路径，不依赖 PATH。
+# .venv 缺失或 pyproject.toml 有更新时先自动执行 scripts/setup.sh（输出走 stderr，不污染 stdio 协议），
+# 然后运行 .venv 里的 fins-mcp。
+ROOT=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
+"$ROOT/scripts/setup.sh" --if-stale || exit 1
+exec "$ROOT/.venv/bin/fins-mcp" "$@"

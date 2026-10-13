@@ -7,22 +7,22 @@ from typing import Any, Optional
 
 import pytest
 
-from finskit.processors.base import SearchHit
-from finskit.processors.source import Source
-from finskit.fins.domain.document_models import CompanyMeta, SourceHandle
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.tools.search_engine import (
+from dayu.engine.processors.base import SearchHit
+from dayu.engine.processors.source import Source
+from dayu.fins.domain.document_models import CompanyMeta, SourceHandle
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.tools.search_engine import (
     _build_search_query_expansions,
     _normalize_search_matches,
     _resolve_search_mode,
 )
-from finskit.fins.tools.search_models import (
+from dayu.fins.tools.search_models import (
     SEARCH_MODE_AUTO,
     SEARCH_MODE_EXACT,
     SEARCH_MODE_KEYWORD,
     SEARCH_MODE_SEMANTIC,
 )
-from finskit.fins.tools.service_helpers import (
+from dayu.fins.tools.service_helpers import (
     _infer_scale_from_decimals,
     _parse_xbrl_decimals_value,
 )
@@ -184,7 +184,7 @@ class TestResolveSearchMode:
         assert _resolve_search_mode("Keyword") == "keyword"
 
     def test_invalid_raises(self) -> None:
-        from finskit.tooling.exceptions import ToolArgumentError
+        from dayu.engine.exceptions import ToolArgumentError
         with pytest.raises(ToolArgumentError):
             _resolve_search_mode("fuzzy")
 

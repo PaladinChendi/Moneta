@@ -10,10 +10,10 @@ from typing import Any, BinaryIO, cast
 import pytest
 from bs4.element import Tag
 
-from finskit.processors.bs_processor import _TableBlock
-from finskit.processors.source import Source
-from finskit.fins.processors import bs_report_form_common as module
-from finskit.fins.processors.financial_base import FinancialStatementResult, XbrlFactsResult
+from dayu.engine.processors.bs_processor import _TableBlock
+from dayu.engine.processors.source import Source
+from dayu.fins.processors import bs_report_form_common as module
+from dayu.fins.processors.financial_base import FinancialStatementResult, XbrlFactsResult
 
 
 class _DummySource:

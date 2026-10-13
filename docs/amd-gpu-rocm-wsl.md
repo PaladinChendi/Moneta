@@ -21,7 +21,7 @@
 本仓库的 PDF 摄取全部走 docling，其中三个阶段是 torch 推理：
 
 - 版面模型 LayoutModel
-- 表格模型 TableFormer（`finskit/fins/docling_export.py` 固定用 `accurate` 模式）
+- 表格模型 TableFormer（`dayu/fins/docling_export.py` 固定用 `accurate` 模式）
 - OCR
 
 docling 用 `docling.utils.accelerator_utils.decide_device()` 选设备，判据是
@@ -34,8 +34,8 @@ docling 用 `docling.utils.accelerator_utils.decide_device()` 选设备，判据
 ROCm 版 PyTorch 用 **HIP 冒充 CUDA API**：`torch.version.hip` 有值、`torch.version.cuda` 为 `None`，
 但 `torch.cuda.is_available()` 返回 `True`，设备字符串仍是 `cuda:0`。
 
-推论：`finskit/runtime/docling_runtime.py` 里 `auto/cpu/cuda/mps/xpu` 的设备白名单
-**不需要新增 `rocm` 之类的取值**，`FINSKIT_DOCLING_DEVICE` 保持默认 `auto` 即可（会被解析成 `cuda:0`）。
+推论：`dayu/docling_runtime.py` 里 `auto/cpu/cuda/mps/xpu` 的设备白名单
+**不需要新增 `rocm` 之类的取值**，`FINS_DOCLING_DEVICE` 保持默认 `auto` 即可（会被解析成 `cuda:0`）。
 换句话说，切到 AMD GPU 在本仓库这一侧是**零代码改动**的。
 
 ## 3. 关键认知：为什么不需要装整套 ROCm，也不需要新建发行版
@@ -264,7 +264,7 @@ matmul 8192^3 : 0.0560s -> 19.6 TFLOPS (fp32)
 ### 7.2 真实年报端到端
 
 输入：港股年报 PDF，481 页 / 3.9 MB（`HKEX-EPS_20260824_12295396_0.pdf`），
-走仓库真实入口 `convert_pdf_bytes_to_docling_payload`，`FINSKIT_DOCLING_DEVICE` 未设（= `auto`）。
+走仓库真实入口 `convert_pdf_bytes_to_docling_payload`，`FINS_DOCLING_DEVICE` 未设（= `auto`）。
 
 | 指标 | 值 |
 | --- | --- |
@@ -291,15 +291,15 @@ Docling 转换尝试成功: attempt=1/4 backend=docling-parse device=auto
 
 ## 8. 配套的仓库改动
 
-`finskit/runtime/docling_runtime.py` 的转换尝试链改为「设备 × backend」笛卡尔积：
+`dayu/docling_runtime.py` 的转换尝试链改为「设备 × backend」笛卡尔积：
 设备序为 `[resolved]`，且当 `resolved` 不是 `cpu` 时追加一档 `cpu`。
 
 改这里的原因与 ROCm 直接相关：原实现只在 `resolved == auto` 时才追加 CPU 兜底，
-一旦显式设 `FINSKIT_DOCLING_DEVICE=cuda`（ROCm 场景很容易这么设），加速器抛异常时
+一旦显式设 `FINS_DOCLING_DEVICE=cuda`（ROCm 场景很容易这么设），加速器抛异常时
 **没有任何 CPU 兜底**，整份 PDF 直接判失败。链长因此从 2~3 变为 4，且是严格超集，不删任何既有尝试。
 
 边界：兜底只对 **Python 层可捕获的异常**生效。GPU 驱动级段错误、C++ 层崩溃直接杀进程时无法回退，
-此时的逃生口是 `FINSKIT_DOCLING_DEVICE=cpu`。
+此时的逃生口是 `FINS_DOCLING_DEVICE=cpu`。
 
 测试见 `tests/test_docling_runtime_device_chain.py`。
 
@@ -324,7 +324,7 @@ pip install --break-system-packages --index-url https://download.pytorch.org/whl
     torch==2.14.0 torchvision==0.29.0
 ```
 
-或者不动环境，直接 `export FINSKIT_DOCLING_DEVICE=cpu` 让业务先跑起来。
+或者不动环境，直接 `export FINS_DOCLING_DEVICE=cpu` 让业务先跑起来。
 
 ## 11. 参考
 

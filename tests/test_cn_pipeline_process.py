@@ -10,8 +10,8 @@ from typing import Any, Optional, Protocol
 
 import pytest
 
-from finskit.contracts.cancellation import CancelledError
-from finskit.processors.base import (
+from dayu.contracts.cancellation import CancelledError
+from dayu.engine.processors.base import (
     SearchHit,
     SectionContent,
     SectionSummary,
@@ -23,12 +23,12 @@ from finskit.processors.base import (
     build_table_content,
     build_table_summary,
 )
-from finskit.processors.processor_registry import ProcessorRegistry
-from finskit.processors.source import Source
-from finskit.fins.domain.document_models import FilingCreateRequest, MaterialCreateRequest
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.pipelines.cn_pipeline import CnPipeline
-from finskit.fins.storage.local_file_store import LocalFileStore
+from dayu.engine.processors.processor_registry import ProcessorRegistry
+from dayu.engine.processors.source import Source
+from dayu.fins.domain.document_models import FilingCreateRequest, MaterialCreateRequest
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.pipelines.cn_pipeline import CnPipeline
+from dayu.fins.storage.local_file_store import LocalFileStore
 from tests.storage_testkit import build_storage_core
 
 

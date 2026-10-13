@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.pipelines.sec_pipeline import SecPipeline
-from finskit.fins.pipelines.upload_filing_events import UploadFilingEventType
-from finskit.fins.processors.registry import build_fins_processor_registry
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.pipelines.sec_pipeline import SecPipeline
+from dayu.fins.pipelines.upload_filing_events import UploadFilingEventType
+from dayu.fins.processors.registry import build_fins_processor_registry
 
 
 @pytest.mark.asyncio

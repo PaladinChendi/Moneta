@@ -1,4 +1,4 @@
-"""``finskit/runtime/docling_runtime.py`` 转换尝试链单元测试。
+"""``dayu/docling_runtime.py`` 转换尝试链单元测试。
 
 覆盖真源的两条契约：
 
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import pytest
 
-from finskit.runtime import docling_runtime
+from dayu import docling_runtime
 
 
 def _set_platform(

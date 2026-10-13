@@ -8,12 +8,12 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any, BinaryIO, Optional
 
-from finskit.fins.domain.document_models import FileObjectMeta
-from finskit.fins.downloaders.sec_downloader import DownloaderEvent, RemoteFileDescriptor, SecDownloader
-from finskit.fins.pipelines.download_events import DownloadEvent
-from finskit.fins.pipelines.sec_pipeline import SEC_PIPELINE_DOWNLOAD_VERSION, SecPipeline
-from finskit.fins.processors.registry import build_fins_processor_registry
-from finskit.fins.storage.fs_source_document_repository import FsSourceDocumentRepository
+from dayu.fins.domain.document_models import FileObjectMeta
+from dayu.fins.downloaders.sec_downloader import DownloaderEvent, RemoteFileDescriptor, SecDownloader
+from dayu.fins.pipelines.download_events import DownloadEvent
+from dayu.fins.pipelines.sec_pipeline import SEC_PIPELINE_DOWNLOAD_VERSION, SecPipeline
+from dayu.fins.processors.registry import build_fins_processor_registry
+from dayu.fins.storage.fs_source_document_repository import FsSourceDocumentRepository
 
 
 class StreamStubDownloader(SecDownloader):

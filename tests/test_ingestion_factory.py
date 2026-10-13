@@ -9,13 +9,13 @@ from typing import Any, AsyncIterator, cast
 
 import pytest
 
-import finskit.fins.ingestion.factory as module
-from finskit.processors.processor_registry import ProcessorRegistry
-from finskit.fins.ingestion.process_events import ProcessEvent, ProcessEventType
-from finskit.fins.ingestion.service import FinsIngestionService
-from finskit.fins.pipelines.download_events import DownloadEvent, DownloadEventType
-from finskit.fins.ticker_normalization import NormalizedTicker
-from finskit.fins.storage import (
+import dayu.fins.ingestion.factory as module
+from dayu.engine.processors.processor_registry import ProcessorRegistry
+from dayu.fins.ingestion.process_events import ProcessEvent, ProcessEventType
+from dayu.fins.ingestion.service import FinsIngestionService
+from dayu.fins.pipelines.download_events import DownloadEvent, DownloadEventType
+from dayu.fins.ticker_normalization import NormalizedTicker
+from dayu.fins.storage import (
     CompanyMetaRepositoryProtocol,
     DocumentBlobRepositoryProtocol,
     FilingMaintenanceRepositoryProtocol,

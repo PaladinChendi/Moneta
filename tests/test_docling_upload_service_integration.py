@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from finskit.fins.domain.document_models import SourceHandle
-from finskit.fins.domain.enums import SourceKind
-from finskit.fins.pipelines.docling_upload_service import DoclingUploadService, _convert_bytes_with_docling
+from dayu.fins.domain.document_models import SourceHandle
+from dayu.fins.domain.enums import SourceKind
+from dayu.fins.pipelines.docling_upload_service import DoclingUploadService, _convert_bytes_with_docling
 from tests.storage_testkit import FsStorageTestContext, build_fs_storage_test_context
 
 pytestmark = pytest.mark.integration

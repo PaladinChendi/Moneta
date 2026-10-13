@@ -12,8 +12,8 @@ from typing import Sequence
 
 import pytest
 
-from finskit.fins.domain.document_models import CompanyMeta, SourceDocumentUpsertRequest
-from finskit.fins.domain.enums import SourceKind
+from dayu.fins.domain.document_models import CompanyMeta, SourceDocumentUpsertRequest
+from dayu.fins.domain.enums import SourceKind
 from tests.storage_testkit import build_fs_storage_test_context
 
 
@@ -151,7 +151,7 @@ def test_llm_ci_process_detects_failed_documents_from_cli_summary() -> None:
     result = module.ProcessRunResult(
         ticker="NVS",
         document_ids=("fil_0001370368-25-000004",),
-        command=("python", "-m", "finskit.cli"),
+        command=("python", "utils/admin.py"),
         return_code=0,
         duration_seconds=1.0,
         timed_out=False,
@@ -353,8 +353,8 @@ def test_llm_docling_ci_score_command_calls_docling_scorer() -> None:
         output_md=Path("/tmp/score.md"),
     )
 
-    assert "finskit.fins.score_docling_ci" in command
-    assert "finskit.fins.score_sec_ci" not in command
+    assert "dayu.fins.score_docling_ci" in command
+    assert "dayu.fins.score_sec_ci" not in command
     assert "--source-kind" in command
     assert "--report-kind" in command
     assert "--tickers" in command
