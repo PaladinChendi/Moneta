@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "fins": {
-      "command": "/path/to/fins-skill/bin/fins-mcp",
+      "command": "/path/to/Moneta/bin/fins-mcp",
       "args": [],
       "env": {
         "SEC_USER_AGENT": "${SEC_USER_AGENT}"

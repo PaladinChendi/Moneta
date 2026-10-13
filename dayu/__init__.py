@@ -1,4 +1,4 @@
-"""dayu 顶层包（fins-skill 子集）。
+"""dayu 顶层包（Moneta 子集）。
 
 本目录按源仓库 dayu-agent 的路径原样保留"给模型的财报工具集"所需的模块，便于与上游
 逐文件 diff 与迁移：

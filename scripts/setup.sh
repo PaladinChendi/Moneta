@@ -8,7 +8,7 @@
 # 一切都在项目目录内：不改 PATH、不在项目外建链接，删掉项目目录即干净卸载。
 # 输出全部写 stderr：bin/* 自动 setup 时，stdout 必须留给工具信封与 MCP 协议帧。
 #
-# 环境变量：FINS_PYTHON 指定建 venv 用的解释器（默认按 python3、python3.13/12/11 顺序找 >= 3.11 的）。
+# 环境变量：MONETA_PYTHON 指定建 venv 用的解释器（默认按 python3、python3.13/12/11 顺序找 >= 3.11 的）。
 
 set -eu
 exec 1>&2
@@ -65,14 +65,14 @@ python_ok() {
 
 if [ ! -x "$VENV/bin/python" ]; then
     PY=""
-    for candidate in ${FINS_PYTHON:-} python3 python3.13 python3.12 python3.11; do
+    for candidate in ${MONETA_PYTHON:-} python3 python3.13 python3.12 python3.11; do
         if command -v "$candidate" >/dev/null 2>&1 && python_ok "$candidate"; then
             PY=$candidate
             break
         fi
     done
     if [ -z "$PY" ]; then
-        echo "setup.sh: 找不到 Python >= 3.11。安装后重试，或用 FINS_PYTHON=/path/to/python 指定。"
+        echo "setup.sh: 找不到 Python >= 3.11。安装后重试，或用 MONETA_PYTHON=/path/to/python 指定。"
         exit 1
     fi
     echo "setup.sh: 用 $(command -v "$PY") 创建 $VENV"
