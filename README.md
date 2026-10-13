@@ -1,5 +1,4 @@
-# fins-skill
-
+# Moneta
 可复用的财报分析工具包，作为 Claude Code skill 即插即用，也能接入任意 agent 框架。
 它把源仓库 dayu-agent 给模型的财报工具集原样剥离出来，不需要配置 LLM、不依赖 dayu 宿主：
 
