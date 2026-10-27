@@ -16,7 +16,9 @@ from typing import TYPE_CHECKING, Any, Optional, TypeVar, cast, overload
 import pandas as pd
 
 if TYPE_CHECKING:
-    from docling_core.types.doc.document import DoclingDocument, NodeItem, TableItem
+    from docling_core.types.doc.document import DoclingDocument
+    from docling_core.types.doc.items.node import NodeItem
+    from docling_core.types.doc.items.table.table import TableItem
 
 from .base import (
     PageContentResult,

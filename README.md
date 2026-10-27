@@ -182,7 +182,7 @@ utils/
 |---|---|
 | `dayu/fins/tools/service.py`、`domain/tool_models.py` | A 股 / 港股引用来源类型与中文文档检索提示修复；`not_found` 提示改为引导下载（无公司 / 网页来源工具） |
 | `dayu/fins/processors/sec_xbrl_query.py` | 兼容 edgartools 新版期末列名 `2025-09-27 (FY)`（否则标准财务报表 periods / values 为空） |
-| `dayu/engine/processors/docling_processor.py`、`base.py` | 合并单元格表头去重（`uniquify_table_columns`）后仍输出结构化行 |
+| `dayu/engine/processors/docling_processor.py`、`base.py` | 合并单元格表头去重（`uniquify_table_columns`）后仍输出结构化行；`TYPE_CHECKING` 下的 `NodeItem` / `TableItem` 改从 docling-core 的定义模块导入（新版不再从 `document` 导出） |
 | `dayu/fins/cli_support.py` | 运维入口改为 `utils/admin.py` |
 | `dayu/fins/downloaders/sec_downloader.py` | 未配置 User-Agent 的提示文案（无 `dayu-cli init`） |
 | `dayu/workspace_paths.py`、`contracts/env_keys.py` | 默认工作区 `~/moneta-workspace`、`MONETA_WORKSPACE`、下载闸门目录 |

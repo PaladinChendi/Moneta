@@ -13,6 +13,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from dayu import docling_runtime
@@ -136,7 +138,10 @@ def test_cpu_device_does_not_duplicate_cpu_tier(
 
 
 class _StubConverter:
-    """占位转换器，仅用于把尝试参数透传给测试回调。"""
+    """占位转换器，仅用于把尝试参数透传给测试回调。
+
+    与 `DocumentConverter` 不同型，测试回调的参数因此标注为 `Any`。
+    """
 
     def __init__(self, backend_name: str, device_name: str) -> None:
         self.backend_name = backend_name
@@ -176,7 +181,7 @@ def test_run_conversion_falls_back_to_cpu_on_explicit_cuda(
 
     attempted: list[tuple[str, str]] = []
 
-    def _convert(converter: _StubConverter) -> str:
+    def _convert(converter: Any) -> str:
         attempted.append((converter.backend_name, converter.device_name))
         if converter.device_name != "cpu":
             raise RuntimeError(f"加速器失败: {converter.device_name}")
@@ -199,7 +204,7 @@ def test_run_conversion_reports_first_failure_as_cause(
     monkeypatch.setenv(docling_runtime.DOCLING_DEVICE_ENV, "cuda")
     _stub_converter_builder(monkeypatch)
 
-    def _convert(converter: _StubConverter) -> str:
+    def _convert(converter: Any) -> str:
         raise RuntimeError(f"失败: {converter.backend_name}/{converter.device_name}")
 
     with pytest.raises(RuntimeError) as excinfo:
